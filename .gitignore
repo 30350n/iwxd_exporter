@@ -1,0 +1,8 @@
+.vs/*
+*.sln
+
+Debug/*
+Release/*
+
+*.vcxproj
+*.vcxproj.*
