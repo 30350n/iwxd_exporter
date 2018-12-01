@@ -1,0 +1,147 @@
+#include "stdafx.hpp"
+#include "codmap.hpp"
+
+namespace Codmap
+{
+	const std::string mapFolder = "COD3D\\maps";
+	const std::string textureFolder = "COD3D\\maps\\textures";
+
+	void writeSurface(std::ofstream& file, Surface surface)
+	{
+		// materials
+
+		Util::write(file, surface.materialCount);
+		for (uint8_t i = 0; i < surface.materialCount; i++)
+		{
+			Util::write(file, surface.materialIndices[i]);
+		}
+
+		// vertices
+
+		Util::write(file, (uint32_t)surface.vertices.size());
+		for (size_t i = 0; i < surface.vertices.size(); i++)
+		{
+			Util::write(file, surface.vertices[i].pos[0]);
+			Util::write(file, surface.vertices[i].pos[1]);
+			Util::write(file, surface.vertices[i].pos[2]);
+
+			Util::write(file, surface.vertices[i].normal[0]);
+			Util::write(file, surface.vertices[i].normal[1]);
+			Util::write(file, surface.vertices[i].normal[2]);
+
+			for (uint8_t j = 0; j < surface.materialCount; j++)
+			{
+				Util::write(file, surface.vertices[i].uvs[j].pos[0]);
+				Util::write(file, surface.vertices[i].uvs[j].pos[1]);
+
+				Util::write(file, surface.vertices[i].colors[j][0]);
+				Util::write(file, surface.vertices[i].colors[j][1]);
+				Util::write(file, surface.vertices[i].colors[j][2]);
+				Util::write(file, surface.vertices[i].colors[j][3]);
+			}
+		}
+
+		// faces
+
+		Util::write(file, (uint32_t)surface.faces.size());
+		for (size_t i = 0; i < surface.faces.size(); i++)
+		{
+			Util::write(file, surface.faces[i].indices[0]);
+			Util::write(file, surface.faces[i].indices[1]);
+			Util::write(file, surface.faces[i].indices[2]);
+		}
+	}
+
+	void exportCodmap(World world)
+	{
+		// create file
+
+		Util::createDirectoryRec(mapFolder);
+		Util::createDirectoryRec(textureFolder);
+
+		std::string filename = mapFolder + "\\" + world.name + ".codmap";
+
+		std::ofstream file;
+		file.open(filename, std::ios::binary);
+
+		// header
+
+		uint64_t hwid = 4992049169566812498;
+
+		Util::write(file, (uint8_t)FILE_VERSION);
+		Util::write(file, (uint8_t)world.game);
+		Util::write(file, (uint64_t)time(0));
+		Util::write(file, (uint64_t)hwid);
+		Util::write(file, world.name);
+
+		// skybox
+
+		Util::write(file, world.sky.skyTexture.name);
+		Util::write(file, world.sky.sunIntensity);
+
+		Util::write(file, world.sky.sunRotation[0]);
+		Util::write(file, world.sky.sunRotation[1]);
+		Util::write(file, world.sky.sunRotation[2]);
+
+		Util::write(file, world.sky.sunColor[0]);
+		Util::write(file, world.sky.sunColor[1]);
+		Util::write(file, world.sky.sunColor[2]);
+
+		// materials
+
+		Util::write(file, (uint32_t)world.materials.size());
+		for (size_t i = 0; i < world.materials.size(); i++)
+		{
+			Util::write(file, world.materials[i].name);
+			Util::write(file, world.materials[i].sortKey);
+			Util::write(file, world.materials[i].bitFlags);
+
+			Util::write(file, world.materials[i].textureCount);
+			for (uint8_t j = 0; j < world.materials[i].textureCount; j++)
+			{
+				Util::write(file, (uint8_t)world.materials[i].textures[j].type);
+				Util::write(file, world.materials[i].textures[j].name);
+			}
+		}
+
+		// xmodels
+
+		Util::write(file, (uint32_t)world.xmodels.size());
+		for (size_t i = 0; i < world.xmodels.size(); i++)
+		{
+			Util::write(file, world.xmodels[i].name);
+
+			// surfaces
+
+			Util::write(file, (uint32_t)world.xmodels[i].surfaces.size());
+			for (size_t j = 0; j < world.xmodels[i].surfaces.size(); j++)
+			{
+				writeSurface(file, world.xmodels[i].surfaces[j]);
+			}
+
+			// instances
+
+			Util::write(file, (uint32_t)world.xmodels[i].instances.size());
+			for (size_t j = 0; j < world.xmodels[i].instances.size(); j++)
+			{
+				Util::write(file, world.xmodels[i].instances[j].pos[0]);
+				Util::write(file, world.xmodels[i].instances[j].pos[1]);
+				Util::write(file, world.xmodels[i].instances[j].pos[2]);
+
+				Util::write(file, world.xmodels[i].instances[j].rot[0]);
+				Util::write(file, world.xmodels[i].instances[j].rot[1]);
+				Util::write(file, world.xmodels[i].instances[j].rot[2]);
+
+				Util::write(file, world.xmodels[i].instances[j].scale);
+			}
+		}
+
+		// surfaces
+
+		Util::write(file, (uint32_t)world.surfaces.size());
+		for (size_t i = 0; i < world.surfaces.size(); i++)
+		{
+			writeSurface(file, world.surfaces[i]);
+		}
+	}
+};

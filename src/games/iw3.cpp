@@ -1,0 +1,283 @@
+#include "../stdafx.hpp"
+#include "../codmap.hpp"
+#include "iw3.hpp"
+
+namespace IW3
+{
+	const uint32_t HIGHEST_LOD = 0;
+
+	const std::map<SemanticNames, Codmap::TextureType> semanticToTextureType =
+	{
+		{ TS_2D,			Codmap::UNKNOWN },
+		{ TS_FUNCTION,		Codmap::UNKNOWN },
+		{ TS_COLOR_MAP,		Codmap::COLOR },
+		{ TS_UNUSED_1,		Codmap::UNKNOWN },
+		{ TS_UNUSED_2,		Codmap::UNKNOWN },
+		{ TS_NORMAL_MAP,	Codmap::NORMAL },
+		{ TS_UNUSED_3,		Codmap::UNKNOWN },
+		{ TS_UNUSED_4,		Codmap::UNKNOWN },
+		{ TS_SPECULAR_MAP,	Codmap::SPECULAR },
+		{ TS_UNUSED_5,		Codmap::UNKNOWN },
+		{ TS_UNUSED_6,		Codmap::UNKNOWN },
+		{ TS_WATER_MAP,		Codmap::WATER },
+	};
+
+	void load(GfxWorld* gfxWorld, Codmap::World* outWorld);
+
+	typedef void* (__cdecl* DB_FindXAssetHeader_t)(AssetType type, const char* name);
+	DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x489570;
+
+	dvar_s* Dvar_FindVar(const char* dvar)
+	{
+		typedef dvar_s* (__cdecl* Dvar_FindVar_t)();
+		Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)0x56B5D0;
+
+		__asm mov edi, dvar
+		return Dvar_FindVar_Internal();
+	}
+
+	void main()
+	{
+		std::string mapname = Dvar_FindVar("mapname")->current.string;
+
+		if (mapname == "")
+		{
+			printf("ERROR: No map found!\nPlease load a map before loading the map exporter.\n\nPress any key to exit...");
+			getchar();
+			return;
+		}
+
+		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(AssetType::GFX_MAP, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
+
+		printf("GfxWorld: %p\n", (void*)gameWorld);
+		getchar();
+
+		Codmap::World* world = new Codmap::World;
+		load(gameWorld, world);
+
+		Codmap::exportCodmap(*world);
+
+		delete world;
+	}
+
+	void load(GfxWorld* gfxWorld, Codmap::World* outWorld)
+	{
+		// name + sky
+
+		outWorld->game = Codmap::GameID::IW3;
+		outWorld->name = gfxWorld->baseName;
+
+		outWorld->sky.sunIntensity = gfxWorld->sunParams.sunLight;
+		memcpy(outWorld->sky.sunRotation, gfxWorld->sunParams.angles, sizeof(float) * 3);
+		memcpy(outWorld->sky.sunColor, gfxWorld->sunParams.sunColor, sizeof(float) * 3);
+
+		outWorld->sky.skyTexture.d3dTexture.cubemap = gfxWorld->skyImage->texture.cubemap;
+		outWorld->sky.skyTexture.name = gfxWorld->skyImage->name;
+		outWorld->sky.skyTexture.type = (Codmap::TextureType)gfxWorld->skyImage->mapType;
+
+		// materials
+
+		std::vector<Material*> materials;
+		std::unordered_set<Material*> materialSet;
+
+		for (uint32_t i = 0; i < gfxWorld->surfaceCount; i++)
+		{
+			materialSet.insert(gfxWorld->surfaces[i].material);
+		}
+
+		for (uint32_t i = 0; i < gfxWorld->modelCount; i++)
+		{
+			for (uint8_t j = 0; j < gfxWorld->models[i].model->surfaceCount; j++)
+			{
+				materialSet.insert(gfxWorld->models[i].model->materials[j]);
+			}
+		}
+
+		outWorld->materials.resize(materialSet.size());
+		materials.resize(materialSet.size());
+		std::copy(materialSet.begin(), materialSet.end(), materials.begin());
+		std::sort(materials.begin(), materials.end(), Util::pointerCompare);
+
+		for (uint32_t i = 0; i < (uint32_t)materials.size(); i++)
+		{
+			Codmap::Material material;
+
+			material.name = std::string(materials[i]->name);
+			material.sortKey = materials[i]->sortKey;
+			material.bitFlags = materials[i]->surfaceTypeBits;
+
+			material.textureCount = materials[i]->textureCount;
+			for (uint8_t j = 0; j < materials[i]->textureCount; j++)
+			{
+				material.textures[j].type = semanticToTextureType.find(materials[i]->textures[j].semantic)->second;
+
+				switch (materials[i]->textures[j].semantic)
+				{
+					case SemanticNames::TS_COLOR_MAP:
+					case SemanticNames::TS_NORMAL_MAP:
+					case SemanticNames::TS_SPECULAR_MAP:
+						material.textures[j].name = materials[i]->textures[j].info.image->name;
+						material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.image->texture.basemap;
+						break;
+
+					case SemanticNames::TS_WATER_MAP:
+						printf("channels: %u, dimensions: %u %u %u, type: %u",
+							materials[i]->textures[j].info.water->map->image->channelCount,
+							materials[i]->textures[j].info.water->map->image->dimensions[0],
+							materials[i]->textures[j].info.water->map->image->dimensions[1],
+							materials[i]->textures[j].info.water->map->image->dimensions[2],
+							materials[i]->textures[j].info.water->map->image->mapType);
+
+						material.textures[j].name = materials[i]->textures[j].info.water->map->image->name;
+						material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.water->map->image->texture.basemap;
+						break;
+				}
+			}
+
+			outWorld->materials[i] = material;
+		}
+
+		// xmodels
+
+		std::vector<XModel*> xmodels;
+		std::unordered_set<XModel*> xmodelSet;
+
+		for (uint32_t i = 0; i < (uint32_t)gfxWorld->modelCount; i++)
+			xmodelSet.insert(gfxWorld->models[i].model);
+
+		xmodels.resize(xmodelSet.size());
+		std::copy(xmodelSet.begin(), xmodelSet.end(), xmodels.begin());
+		std::sort(xmodels.begin(), xmodels.end(), Util::pointerCompare);
+
+		outWorld->xmodels.resize(xmodels.size());
+		for (uint32_t i = 0; i < (uint32_t)xmodels.size(); i++)
+		{
+			outWorld->xmodels[i].name = xmodels[i]->name;
+
+			// surfaces
+
+			outWorld->xmodels[i].surfaces.resize(xmodels[i]->surfaceCount);
+			for (uint16_t j = 0; j < xmodels[i]->lodInfo[HIGHEST_LOD].surfaceCount; j++)
+			{
+				// vertices
+
+				uint16_t surfaceIndex = xmodels[i]->lodInfo[HIGHEST_LOD].firstSurface + j;
+
+				outWorld->xmodels[i].surfaces[surfaceIndex].vertices.resize(xmodels[i]->surfaces[surfaceIndex].vertCount);
+				for (uint16_t k = 0; k < xmodels[i]->surfaces[surfaceIndex].vertCount; k++)
+				{
+					Codmap::Vertex vertex;
+
+					memcpy(vertex.pos, xmodels[i]->surfaces[surfaceIndex].verts[k].pos, sizeof(float) * 3);
+					Util::unpackPackedUnitVec_A(vertex.normal, xmodels[i]->surfaces[surfaceIndex].verts[k].normal);
+					Util::unpackPackedTexCoords(vertex.uvs[0].pos, xmodels[i]->surfaces[surfaceIndex].verts->uv);
+					memcpy(vertex.colors[0], xmodels[i]->surfaces[surfaceIndex].verts[k].color, sizeof(uint8_t) * 4);
+
+					outWorld->xmodels[i].surfaces[surfaceIndex].vertices[k] = vertex;
+				}
+
+				// faces
+
+				outWorld->xmodels[i].surfaces[surfaceIndex].faces.resize(xmodels[i]->surfaces[surfaceIndex].triCount);
+				for (uint16_t k = 0; k < xmodels[i]->surfaces[surfaceIndex].triCount; k++)
+				{
+					Codmap::Face face;
+
+					face.indices[0] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 0];
+					face.indices[1] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 1];
+					face.indices[2] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 2];
+
+					outWorld->xmodels[i].surfaces[surfaceIndex].faces[k] = face;
+				}
+
+				// material
+
+				for (uint32_t k = 0; k < materials.size(); k++)
+				{
+					if (materials[k] == xmodels[i]->materials[surfaceIndex])
+					{
+						outWorld->xmodels[i].surfaces[surfaceIndex].materialCount = 1;
+						outWorld->xmodels[i].surfaces[surfaceIndex].materialIndices[0] = k;
+						break;
+					}
+				}
+			}
+
+			// instances
+
+			for (uint32_t j = 0; j < (uint32_t)gfxWorld->modelCount; j++)
+			{
+				if (gfxWorld->models[j].model == xmodels[i])
+				{
+					Codmap::XModelInstance instance;
+
+					memcpy(instance.pos, gfxWorld->models[j].origin, sizeof(float) * 3);
+					Util::matrixToEuler(gfxWorld->models[j].rotation, instance.rot);
+					instance.scale = gfxWorld->models[j].scale;
+
+					outWorld->xmodels[i].instances.push_back(instance);
+				}
+			}
+		}
+
+		// surfaces
+
+		outWorld->surfaces.resize(gfxWorld->surfaceCount);
+		for (uint32_t i = 0; i < gfxWorld->surfaceCount; i++)
+		{
+			// vertices
+
+			std::vector<uint16_t> vertexIndices;
+			for (uint16_t j = 0; j < gfxWorld->surfaces[i].triCount * 3; j++)
+			{
+				if (std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[j]) == vertexIndices.end())
+				{
+					vertexIndices.push_back(gfxWorld->indices[gfxWorld->surfaces[i].baseIndex + j]);
+				}
+			}
+
+			outWorld->surfaces[i].vertices.resize(vertexIndices.size());
+			for (uint32_t j = 0; j < (uint32_t)vertexIndices.size(); j++)
+			{
+				Codmap::Vertex vertex;
+				uint32_t index = vertexIndices[j] + gfxWorld->surfaces[i].firstVertex;
+
+				memcpy(vertex.pos, gfxWorld->vertices[index].pos, sizeof(float) * 3);
+				Util::unpackPackedUnitVec_A(vertex.normal, gfxWorld->vertices[index].normal);
+				vertex.uvs[0].pos[0] = gfxWorld->vertices[index].uv[0];
+				vertex.uvs[0].pos[1] = 1.0f - gfxWorld->vertices[index].uv[1];
+				memcpy(vertex.colors[0], gfxWorld->vertices[index].color, sizeof(uint8_t) * 4);
+
+				outWorld->surfaces[i].vertices[j] = vertex;
+			}
+
+			// faces
+
+			outWorld->surfaces[i].faces.resize(gfxWorld->surfaces[i].triCount);
+			for (uint16_t j = 0; j < gfxWorld->surfaces[i].triCount; j++)
+			{
+				Codmap::Face face;
+
+				uint32_t index = gfxWorld->surfaces[i].baseIndex + j * 3;
+
+				face.indices[0] = std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[index + 0]) - vertexIndices.begin();
+				face.indices[1] = std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[index + 1]) - vertexIndices.begin();
+				face.indices[2] = std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[index + 2]) - vertexIndices.begin();
+
+				outWorld->surfaces[i].faces[j] = face;
+			}
+
+			// material
+
+			for (uint32_t j = 0; j < materials.size(); j++)
+			{
+				if (materials[j] == gfxWorld->surfaces[i].material)
+				{
+					outWorld->surfaces[i].materialCount = 1;
+					outWorld->surfaces[i].materialIndices[0] = j;
+					break;
+				}
+			}
+		}
+	}
+};
