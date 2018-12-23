@@ -1,3 +1,4 @@
+#ifdef X86
 #include "../stdafx.hpp"
 #include "../codmap.hpp"
 #include "iw3.hpp"
@@ -24,7 +25,7 @@ namespace IW3
 
 	void load(GfxWorld* gfxWorld, Codmap::World* outWorld);
 
-	typedef void* (__cdecl* DB_FindXAssetHeader_t)(AssetType type, const char* name);
+	typedef void* (__cdecl* DB_FindXAssetHeader_t)(XAssetType type, const char* name);
 	DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x489570;
 
 	dvar_s* Dvar_FindVar(const char* dvar)
@@ -47,10 +48,12 @@ namespace IW3
 			return;
 		}
 
-		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(AssetType::GFX_MAP, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
+		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(XAssetType::GFXWORLD, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
 
+#ifdef DEBUG
 		printf("GfxWorld: %p\n", (void*)gameWorld);
 		getchar();
+#endif
 
 		Codmap::World* world = new Codmap::World;
 		load(gameWorld, world);
@@ -156,7 +159,7 @@ namespace IW3
 
 			// surfaces
 
-			outWorld->xmodels[i].surfaces.resize(xmodels[i]->surfaceCount);
+			outWorld->xmodels[i].surfaces.resize(xmodels[i]->lodInfo[HIGHEST_LOD].surfaceCount);
 			for (uint16_t j = 0; j < xmodels[i]->lodInfo[HIGHEST_LOD].surfaceCount; j++)
 			{
 				// vertices
@@ -173,7 +176,7 @@ namespace IW3
 					Util::unpackPackedTexCoords(vertex.uvs[0].pos, xmodels[i]->surfaces[surfaceIndex].verts->uv);
 					memcpy(vertex.colors[0], xmodels[i]->surfaces[surfaceIndex].verts[k].color, sizeof(uint8_t) * 4);
 
-					outWorld->xmodels[i].surfaces[surfaceIndex].vertices[k] = vertex;
+					outWorld->xmodels[i].surfaces[j].vertices[k] = vertex;
 				}
 
 				// faces
@@ -187,7 +190,7 @@ namespace IW3
 					face.indices[1] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 1];
 					face.indices[2] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 2];
 
-					outWorld->xmodels[i].surfaces[surfaceIndex].faces[k] = face;
+					outWorld->xmodels[i].surfaces[j].faces[k] = face;
 				}
 
 				// material
@@ -196,8 +199,8 @@ namespace IW3
 				{
 					if (materials[k] == xmodels[i]->materials[surfaceIndex])
 					{
-						outWorld->xmodels[i].surfaces[surfaceIndex].materialCount = 1;
-						outWorld->xmodels[i].surfaces[surfaceIndex].materialIndices[0] = k;
+						outWorld->xmodels[i].surfaces[j].materialCount = 1;
+						outWorld->xmodels[i].surfaces[j].materialIndices[0] = k;
 						break;
 					}
 				}
@@ -281,3 +284,5 @@ namespace IW3
 		}
 	}
 };
+
+#endif

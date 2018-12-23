@@ -1,10 +1,11 @@
 #pragma once
 
+#ifdef X86
 namespace IW3
 {
 	extern void main();
 
-	enum AssetType
+	enum XAssetType
 	{
 		XMODELPIECES,
 		PHYSPRESET,
@@ -22,7 +23,7 @@ namespace IW3
 		GAME_MAP_SP,
 		GAME_MAP_MP,
 		MAP_ENTS,
-		GFX_MAP,
+		GFXWORLD,
 		LIGHTDEF,
 		UI_MAP,
 		FONT,
@@ -126,8 +127,6 @@ namespace IW3
 		TS_UNUSED_6,
 		TS_WATER_MAP,
 	};
-
-	extern const std::map<SemanticNames, Codmap::TextureType> semanticToTextureType;
 
 	struct SunLightParseParams
 	{
@@ -279,7 +278,7 @@ namespace IW3
 
 	struct GfxStaticModelDrawInst
 	{
-		uint8_t padding_0x80[0x4];		// 0x0
+		uint8_t padding_0x0[0x4];		// 0x0
 		float origin[3];				// 0x4
 		float rotation[3][3];			// 0x10
 		float scale;					// 0x34
@@ -310,3 +309,4 @@ namespace IW3
 		GfxStaticModelDrawInst* models; // 0x29C
 	};									// 0x300
 };
+#endif

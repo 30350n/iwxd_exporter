@@ -2,8 +2,13 @@
 
 #define FILE_VERSION 3
 
+#ifdef X86
 #define MAX_LAYERS 8
 #define MAX_TEXTURES 8
+#else
+#define MAX_LAYERS 1
+#define MAX_TEXTURES 64
+#endif
 
 namespace Codmap
 {
@@ -13,7 +18,7 @@ namespace Codmap
 		IW4,
 		IW5,
 		T6,
-		MWR,
+		H1,
 	};
 
 	enum TextureType:uint8_t
@@ -45,10 +50,13 @@ namespace Codmap
 
 	union D3DTexture
 	{
-		LPDIRECT3DTEXTURE9 map;
+#ifdef X86
 		LPDIRECT3DBASETEXTURE9 basemap;
-		LPDIRECT3DVOLUMETEXTURE9 volmap;
 		LPDIRECT3DCUBETEXTURE9 cubemap;
+#else
+		ID3D11Texture2D* basemap;
+		ID3D11Texture2D* cubemap;
+#endif
 	};
 
 	struct Texture
@@ -61,7 +69,7 @@ namespace Codmap
 	struct Material
 	{
 		std::string name;
-		uint16_t sortKey;
+		uint8_t sortKey;
 		uint32_t bitFlags;
 
 		uint8_t textureCount;

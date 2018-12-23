@@ -6,7 +6,13 @@ namespace Codmap
 	const std::string mapFolder = "COD3D\\maps";
 	const std::string textureFolder = "COD3D\\maps\\textures";
 
-	void writeSurface(std::ofstream& file, Surface surface)
+	void writeTexture(std::ofstream& file, Texture& texture)
+	{
+		Util::write(file, texture.name);
+		Util::write(file, texture.type);
+	}
+
+	void writeSurface(std::ofstream& file, Surface& surface)
 	{
 		// materials
 
@@ -29,6 +35,7 @@ namespace Codmap
 			Util::write(file, surface.vertices[i].normal[1]);
 			Util::write(file, surface.vertices[i].normal[2]);
 
+			Util::write(file, surface.materialCount);
 			for (uint8_t j = 0; j < surface.materialCount; j++)
 			{
 				Util::write(file, surface.vertices[i].uvs[j].pos[0]);
@@ -69,14 +76,17 @@ namespace Codmap
 		uint64_t hwid = 4992049169566812498;
 
 		Util::write(file, (uint8_t)FILE_VERSION);
-		Util::write(file, (uint8_t)world.game);
 		Util::write(file, (uint64_t)time(0));
 		Util::write(file, (uint64_t)hwid);
+
+		// world
+
+		Util::write(file, (uint8_t)world.game);
 		Util::write(file, world.name);
 
 		// skybox
 
-		Util::write(file, world.sky.skyTexture.name);
+		writeTexture(file, world.sky.skyTexture);
 		Util::write(file, world.sky.sunIntensity);
 
 		Util::write(file, world.sky.sunRotation[0]);
@@ -99,8 +109,7 @@ namespace Codmap
 			Util::write(file, world.materials[i].textureCount);
 			for (uint8_t j = 0; j < world.materials[i].textureCount; j++)
 			{
-				Util::write(file, (uint8_t)world.materials[i].textures[j].type);
-				Util::write(file, world.materials[i].textures[j].name);
+				writeTexture(file, world.materials[i].textures[j]);
 			}
 		}
 

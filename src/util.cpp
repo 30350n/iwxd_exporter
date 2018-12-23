@@ -97,9 +97,9 @@ namespace Util
 		uint32_t y = (((packed >> 10) & 0x3FF) - 2 * ((packed >> 10) & 0x200) + 0x40400000);
 		uint32_t z = (((packed >> 20) & 0x3FF) - 2 * ((packed >> 20) & 0x200) + 0x40400000);
 
-		unpacked[0] = ((*(float*)x) - 3.0f) * 8208.0312f;
-		unpacked[1] = ((*(float*)y) - 3.0f) * 8208.0312f;
-		unpacked[2] = ((*(float*)z) - 3.0f) * 8208.0312f;
+		unpacked[0] = (reinterpret_cast<float&>(x) - 3.0f) * 8208.0312f;
+		unpacked[1] = (reinterpret_cast<float&>(y) - 3.0f) * 8208.0312f;
+		unpacked[2] = (reinterpret_cast<float&>(z) - 3.0f) * 8208.0312f;
 
 		printf("B: vector: %g %g %g\n", unpacked[0], unpacked[1], unpacked[2]);
 	}
