@@ -23,11 +23,21 @@ namespace Codmap
 
 	enum TextureType:uint8_t
 	{
-		UNKNOWN,
-		COLOR,
-		NORMAL,
-		SPECULAR,
-		WATER,
+		TEXTURE_UNKNOWN,
+		TEXTURE_COLOR,
+		TEXTURE_NORMAL,
+		TEXTURE_SPECULAR,
+		TEXTURE_WATER,
+		TEXTURE_HEIGHT,
+		TEXTURE_OCCLUSION,
+	};
+
+	enum MapType:uint8_t
+	{
+		MAP_NONE,
+		MAP_2D,
+		MAP_3D,
+		MAP_CUBE,
 	};
 
 	struct UV
@@ -51,18 +61,19 @@ namespace Codmap
 	union D3DTexture
 	{
 #ifdef X86
+		LPDIRECT3DTEXTURE9 map;
 		LPDIRECT3DBASETEXTURE9 basemap;
 		LPDIRECT3DCUBETEXTURE9 cubemap;
 #else
-		ID3D11Texture2D* basemap;
-		ID3D11Texture2D* cubemap;
+		ID3D11Texture2D* map;
 #endif
 	};
 
 	struct Texture
 	{
 		std::string name;
-		TextureType type;
+		TextureType textureType;
+		MapType mapType;
 		D3DTexture d3dTexture;
 	};
 

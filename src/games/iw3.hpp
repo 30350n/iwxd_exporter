@@ -112,7 +112,7 @@ namespace IW3
 		MAPTYPE_COUNT = 0x6,
 	};
 
-	enum SemanticNames:uint8_t
+	enum SemanticName:uint8_t
 	{
 		TS_2D,
 		TS_FUNCTION,
@@ -196,7 +196,7 @@ namespace IW3
 	struct MaterialTextureDef
 	{
 		uint8_t padding_0x0[0x7];		// 0x0
-		SemanticNames semantic;			// 0x7
+		SemanticName semantic;			// 0x7
 		MaterialTextureDefInfo info;	// 0x8
 	};									// 0xC
 

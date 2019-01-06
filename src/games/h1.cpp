@@ -9,20 +9,35 @@ namespace H1
 
 	void load(GfxWorld* gfxWorld, Codmap::World* outWorld);
 
-	const std::map<SemanticNames, Codmap::TextureType> semanticToTextureType =
+	const std::map<SemanticName, Codmap::TextureType> semanticToTextureType =
 	{
-		{ TS_2D,			Codmap::UNKNOWN },
-		{ TS_FUNCTION,		Codmap::UNKNOWN },
-		{ TS_COLOR_MAP,		Codmap::COLOR },
-		{ TS_UNUSED_1,		Codmap::UNKNOWN },
-		{ TS_UNUSED_2,		Codmap::UNKNOWN },
-		{ TS_NORMAL_MAP,	Codmap::NORMAL },
-		{ TS_UNUSED_3,		Codmap::UNKNOWN },
-		{ TS_UNUSED_4,		Codmap::UNKNOWN },
-		{ TS_SPECULAR_MAP,	Codmap::SPECULAR },
-		{ TS_UNUSED_5,		Codmap::UNKNOWN },
-		{ TS_UNUSED_6,		Codmap::UNKNOWN },
-		{ TS_WATER_MAP,		Codmap::WATER },
+		{ TS_2D,				Codmap::TEXTURE_UNKNOWN },
+		{ TS_FUNCTION,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_COLOR_MAP,			Codmap::TEXTURE_COLOR },
+		{ TS_UNUSED_1,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_UNUSED_2,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_NORMAL_MAP,		Codmap::TEXTURE_NORMAL },
+		{ TS_UNUSED_3,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_UNUSED_4,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_SPECULAR_MAP,		Codmap::TEXTURE_SPECULAR },
+		{ TS_UNUSED_5,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_UNUSED_6,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_WATER_MAP,			Codmap::TEXTURE_WATER },
+		{ TS_HEIGHT_MAP,		Codmap::TEXTURE_HEIGHT },
+		{ TS_UNKNOWN_1,			Codmap::TEXTURE_UNKNOWN },
+		{ TS_ENVBRDFLUT_MAP,	Codmap::TEXTURE_UNKNOWN },
+		{ TS_OCCLUSION_MAP,		Codmap::TEXTURE_OCCLUSION },
+	};
+
+	const std::map<MapType, Codmap::MapType> mapTypeToMapType =
+	{
+		{ MAPTYPE_NONE,		Codmap::MAP_NONE },
+		{ MAPTYPE_INVALID1, Codmap::MAP_NONE },
+		{ MAPTYPE_INVALID2, Codmap::MAP_NONE },
+		{ MAPTYPE_2D,		Codmap::MAP_2D },
+		{ MAPTYPE_3D,		Codmap::MAP_3D },
+		{ MAPTYPE_CUBE,		Codmap::MAP_CUBE },
+		{ MAPTYPE_COUNT,	Codmap::MAP_NONE },
 	};
 
 	typedef void* (__fastcall* DB_FindXAssetHeader_t)(uint32_t type, const char* name, uint32_t allowCreateDefault);
@@ -75,7 +90,7 @@ namespace H1
 	{
 		// name + sky
 
-		outWorld->game = Codmap::GameID::IW3;
+		outWorld->game = Codmap::GameID::H1;
 		outWorld->name = gfxWorld->baseName;
 
 		/*outWorld->sky.sunIntensity = gfxWorld->sunParams.sunLight;
@@ -109,6 +124,8 @@ namespace H1
 		std::copy(materialSet.begin(), materialSet.end(), materials.begin());
 		std::sort(materials.begin(), materials.end(), Util::pointerCompare);
 
+		std::map<SemanticName, std::vector<const char*>> semanticsSet;
+
 		for (uint32_t i = 0; i < (uint32_t)materials.size(); i++)
 		{
 			Codmap::Material material;
@@ -120,21 +137,53 @@ namespace H1
 			material.textureCount = materials[i]->textureCount;
 			for (uint8_t j = 0; j < materials[i]->textureCount; j++)
 			{
-				material.textures[j].type = semanticToTextureType.find(materials[i]->textures[j].semantic)->second;
+				auto thing = semanticsSet.find(materials[i]->textures[j].semantic);
+				if (thing == semanticsSet.end())
+				{
+					semanticsSet.insert(std::pair<SemanticName, std::vector<const char*>>(materials[i]->textures[j].semantic, { materials[i]->textures[j].info.image->name }));
+				}
+				else
+				{
+					semanticsSet[thing->first].push_back(materials[i]->textures[j].info.image->name);
+				}
+
+				if (materials[i]->textures[j].semantic == SemanticName::TS_COLOR_MAP)
+				{
+					if (materials[i]->textures[j].semanticHash != 0xA0AB1041)
+					{
+						//printf("0x%X\n", materials[i]->textures[j].semanticHash);
+					}
+					else
+					{
+						//printf("RIGHT\n");
+					}
+				}
+				
+				auto type = semanticToTextureType.find(materials[i]->textures[j].semantic);
+				if (type == semanticToTextureType.end())
+				{
+					//printf("unknown semantic: %i, texture name: %s\n", materials[i]->textures[j].semantic, materials[i]->textures[j].info.image->name);
+				}
+				else
+				{
+					material.textures[j].textureType = type->second;
+				}
 
 				switch (materials[i]->textures[j].semantic)
 				{
-				case SemanticNames::TS_COLOR_MAP:
-				case SemanticNames::TS_NORMAL_MAP:
-				case SemanticNames::TS_SPECULAR_MAP:
-					material.textures[j].name = materials[i]->textures[j].info.image->name;
-					material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.image->texture.basemap;
-					break;
+					case SemanticName::TS_COLOR_MAP:
+					case SemanticName::TS_NORMAL_MAP:
+					case SemanticName::TS_SPECULAR_MAP:
+						material.textures[j].name = materials[i]->textures[j].info.image->name;
+						material.textures[j].d3dTexture.map = materials[i]->textures[j].info.image->texture.map;
+						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.image->mapType)->second;
+						break;
 
-				case SemanticNames::TS_WATER_MAP:
-					material.textures[j].name = materials[i]->textures[j].info.water->map->image->name;
-					material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.water->map->image->texture.basemap;
-					break;
+					case SemanticName::TS_WATER_MAP:
+						material.textures[j].name = materials[i]->textures[j].info.water->map->image->name;
+						material.textures[j].d3dTexture.map = materials[i]->textures[j].info.water->map->image->texture.map;
+						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.water->map->image->mapType)->second;
+						break;
 				}
 			}
 
@@ -235,7 +284,7 @@ namespace H1
 			std::vector<uint16_t> vertexIndices;
 			for (uint16_t j = 0; j < gfxWorld->surfaces[i].triCount * 3; j++)
 			{
-				if (std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[j]) == vertexIndices.end())
+				if (std::find(vertexIndices.begin(), vertexIndices.end(), gfxWorld->indices[gfxWorld->surfaces[i].baseIndex + j]) == vertexIndices.end())
 				{
 					vertexIndices.push_back(gfxWorld->indices[gfxWorld->surfaces[i].baseIndex + j]);
 				}
@@ -284,6 +333,18 @@ namespace H1
 				}
 			}
 		}
+
+		/*std::ofstream testFile;
+		testFile.open("C:\\Users\\Max\\Desktop\\semantics.txt");
+
+		for (auto pair : semanticsSet)
+		{
+			Util::write(testFile, std::string(Util::va("==============: SEMANTIC %i ==============\n", pair.first)));
+			for (auto name : pair.second)
+				Util::write(testFile, std::string(Util::va("%s\n", name)));
+		}
+
+		testFile.close();*/
 	}
 }
 #endif

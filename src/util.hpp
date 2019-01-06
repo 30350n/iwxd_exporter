@@ -1,5 +1,7 @@
 #pragma once
 
+#define PI 3.14159265359f
+
 namespace Util
 {
 	extern bool pointerCompare(const void* a, const void* b);

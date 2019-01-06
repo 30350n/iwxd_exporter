@@ -1,15 +1,16 @@
 #include "stdafx.hpp"
+#include "image.hpp"
 #include "codmap.hpp"
 
 namespace Codmap
 {
-	const std::string mapFolder = "COD3D\\maps";
-	const std::string textureFolder = "COD3D\\maps\\textures";
+	const std::string mapFolder = "COD3D\\maps\\";
+	const std::string textureFolder = "COD3D\\maps\\textures\\";
 
 	void writeTexture(std::ofstream& file, Texture& texture)
 	{
 		Util::write(file, texture.name);
-		Util::write(file, texture.type);
+		Util::write(file, texture.textureType);
 	}
 
 	void writeSurface(std::ofstream& file, Surface& surface)
@@ -66,7 +67,7 @@ namespace Codmap
 		Util::createDirectoryRec(mapFolder);
 		Util::createDirectoryRec(textureFolder);
 
-		std::string filename = mapFolder + "\\" + world.name + ".codmap";
+		std::string filename = mapFolder + world.name + ".codmap";
 
 		std::ofstream file;
 		file.open(filename, std::ios::binary);

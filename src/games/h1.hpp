@@ -25,7 +25,7 @@ namespace H1
 		DvarValue current;			// 0x10
 	};								// 0x18
 
-	enum MapType
+	enum MapType:uint8_t
 	{
 		MAPTYPE_NONE = 0x0,
 		MAPTYPE_INVALID1 = 0x1,
@@ -36,7 +36,7 @@ namespace H1
 		MAPTYPE_COUNT = 0x6,
 	};
 
-	enum SemanticNames:uint8_t
+	enum SemanticName:uint8_t
 	{
 		TS_2D,
 		TS_FUNCTION,
@@ -50,6 +50,11 @@ namespace H1
 		TS_UNUSED_5,
 		TS_UNUSED_6,
 		TS_WATER_MAP,
+		TS_UNUSED_7,
+		TS_HEIGHT_MAP,
+		TS_UNKNOWN_1,
+		TS_ENVBRDFLUT_MAP,
+		TS_OCCLUSION_MAP,
 	};
 
 	struct SunLightParseParams
@@ -68,8 +73,7 @@ namespace H1
 
 	union GfxTexture
 	{
-		ID3D11Texture2D* basemap;
-		ID3D11Texture2D* cubemap;
+		ID3D11Texture2D* map;
 	};
 
 	struct GfxImage
@@ -118,8 +122,9 @@ namespace H1
 
 	struct MaterialTextureDef
 	{
-		uint8_t padding_0x0[0x7];		// 0x0
-		SemanticNames semantic;			// 0x7
+		uint32_t semanticHash;			// 0x0
+		uint8_t padding_0x4[0x3];		// 0x4
+		SemanticName semantic;			// 0x7
 		MaterialTextureDefInfo info;	// 0x8
 	};									// 0x10
 
@@ -130,7 +135,7 @@ namespace H1
 		uint8_t sortKey;				// 0x9
 		uint8_t padding_0xA[0x16];		// 0xA
 		uint32_t surfaceTypeBits;		// 0x20
-		uint8_t padding_0x24[0x9C];		// 0x24
+		uint8_t padding_0x24[0xFC];		// 0x24
 		uint8_t textureCount;			// 0x120
 		uint8_t padding_0x121[0xF];		// 0x121
 		MaterialTextureDef* textures;	// 0x130
@@ -165,13 +170,14 @@ namespace H1
 		bool deformed;					// 0x1
 		uint16_t vertCount;				// 0x2
 		uint16_t triCount;				// 0x4
-		uint8_t padding_0x6[0x6];		// 0x6
-		uint16_t* triIndices;			// 0xC
-		uint16_t vertexWeightCounts[4];	// 0x10
-		uint16_t* vertexWeigths;		// 0x18
-		GfxPackedVertex* verts;			// 0x1C
-		uint8_t padding_0x20[0x18];		// 0x20
-	};									// 0x38
+		uint8_t padding_0x6[0x2];		// 0x6
+		uint16_t vertexWeightCounts[8];	// 0x8
+		GfxPackedVertex* verts;			// 0x18
+		uint16_t* triIndices;			// 0x20
+		uint8_t padding_0x28[0x30];		// 0x28
+		uint16_t* vertexWeigths;		// 0x58
+		uint8_t padding_0x60[0xA8];		// 0x60
+	};									// 0x108
 
 	struct XModelLod
 	{
