@@ -6,11 +6,13 @@ namespace Codmap
 {
 	const std::string mapFolder = "COD3D\\maps\\";
 	const std::string textureFolder = "COD3D\\maps\\textures\\";
+	std::unordered_set<Texture*> textureSet;
 
 	void writeTexture(std::ofstream& file, Texture& texture)
 	{
 		Util::write(file, texture.name);
 		Util::write(file, texture.textureType);
+		textureSet.insert(&texture);
 	}
 
 	void writeSurface(std::ofstream& file, Surface& surface)
@@ -152,6 +154,40 @@ namespace Codmap
 		for (size_t i = 0; i < world.surfaces.size(); i++)
 		{
 			writeSurface(file, world.surfaces[i]);
+		}
+
+		file.close();
+
+		// textures
+
+		for (auto texture : textureSet)
+		{
+			switch (texture->textureType)
+			{
+				case TEXTURE_COLOR:
+				case TEXTURE_SPECULAR:
+				case TEXTURE_HEIGHT:
+				case TEXTURE_OCCLUSION:
+					if (texture->mapType == MAP_CUBE)
+					{
+						//Image::exportImage(textureFolder, texture);
+						//Image::exportCubeMap(textureFolder, texture);
+						//Image::exportCubeMapEqui(textureFolder, texture);
+					}
+					else
+					{
+						Image::exportImage(textureFolder, texture);
+					}
+					break;
+				
+				case TEXTURE_NORMAL:
+					Image::exportNormalmap(textureFolder, texture);
+					break;
+				
+				case TEXTURE_WATER:
+					Image::exportImage(textureFolder, texture);
+					break;
+			}
 		}
 	}
 };
