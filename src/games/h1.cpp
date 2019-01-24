@@ -223,7 +223,7 @@ namespace H1
 					Codmap::Vertex vertex;
 
 					memcpy(vertex.pos,surface->verts[k].pos, sizeof(float) * 3);
-					Util::unpackPackedUnitVec_A(vertex.normal, surface->verts[k].normal);
+					Util::unpackPackedUnitVec_C(vertex.normal, surface->verts[k].normal);
 					Util::unpackPackedTexCoords(vertex.uvs[0].pos, surface->verts->uv);
 					memcpy(vertex.colors[0], surface->verts[k].color, sizeof(uint8_t) * 4);
 
@@ -297,7 +297,7 @@ namespace H1
 				uint32_t index = vertexIndices[j] + gfxWorld->surfaces[i].firstVertex;
 
 				memcpy(vertex.pos, gfxWorld->vertices[index].pos, sizeof(float) * 3);
-				Util::unpackPackedUnitVec_A(vertex.normal, gfxWorld->vertices[index].normal);
+				Util::unpackPackedUnitVec_C(vertex.normal, gfxWorld->vertices[index].normal);
 				vertex.uvs[0].pos[0] = gfxWorld->vertices[index].uv[0];
 				vertex.uvs[0].pos[1] = 1.0f - gfxWorld->vertices[index].uv[1];
 				memcpy(vertex.colors[0], gfxWorld->vertices[index].color, sizeof(uint8_t) * 4);

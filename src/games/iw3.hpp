@@ -173,7 +173,7 @@ namespace IW3
 		uint8_t padding_0x1C[0x8];		// 0x1C
 		PackedUnitVec normal;			// 0x24
 		PackedUnitVec tangent;			// 0x28
-	};
+	};									// 0x2C
 
 	struct water_t
 	{
