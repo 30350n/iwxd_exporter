@@ -2,11 +2,8 @@
 
 #include "codmap.hpp"
 
-#ifdef X86
-#define IMAGE_FORMAT D3DXIFF_DDS
-#else
-#define IMAGE_FORMAT D3DX11_IFF_DDS
-#endif
+#define D3D9_IMAGE_FORMAT D3DXIFF_DDS
+#define D3D11_IMAGE_FORMAT D3DX11_IFF_DDS
 
 #define IMAGE_FORMAT_STRING ".dds"
 
@@ -15,8 +12,19 @@
 
 namespace Image
 {
-	extern void exportImage(const std::string& filepath, const Codmap::Texture* texture);
-	extern void exportNormalmap(const std::string& filepath, const Codmap::Texture* texture);
-	extern void exportCubeMapEqui(const std::string& filepath, const Codmap::Texture* texture);
-	extern void exportCubeMap(const std::string& filepath,	const Codmap::Texture* texture);
+	namespace D3D9
+	{
+		extern void exportImage(const std::string& filepath, const Codmap::Texture* texture);
+		extern void exportNormalmap(const std::string& filepath, const Codmap::Texture* texture);
+		extern void exportCubeMapEqui(const std::string& filepath, const Codmap::Texture* texture);
+		extern void exportCubeMap(const std::string& filepath,	const Codmap::Texture* texture);
+	}
+
+	namespace D3D11
+	{
+		extern void exportImage(const std::string& filepath, const Codmap::Texture* texture);
+		extern void exportNormalmap(const std::string& filepath, const Codmap::Texture* texture);
+		//extern void exportCubeMapEqui(const std::string& filepath, const Codmap::Texture* texture);
+		//extern void exportCubeMap(const std::string& filepath, const Codmap::Texture* texture);
+	}
 }

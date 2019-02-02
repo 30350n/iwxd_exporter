@@ -66,13 +66,10 @@ namespace Codmap
 
 	union D3DTexture
 	{
-#ifdef X86
-		LPDIRECT3DTEXTURE9 map;
-		LPDIRECT3DBASETEXTURE9 basemap;
-		LPDIRECT3DCUBETEXTURE9 cubemap;
-#else
-		ID3D11Texture2D* map;
-#endif
+		LPDIRECT3DTEXTURE9 d3d9map;
+		LPDIRECT3DBASETEXTURE9 d3d9basemap;
+		LPDIRECT3DCUBETEXTURE9 d3d9cubemap;
+		ID3D11Texture2D* d3d11map;
 	};
 
 	struct Texture
@@ -91,12 +88,6 @@ namespace Codmap
 
 		uint8_t textureCount;
 		Texture textures[MAX_TEXTURES];
-
-		/*Material()
-		{
-			name = std::string();
-			printf("CONSTRUCT\n");
-		}*/
 	};
 
 	struct XModelInstance

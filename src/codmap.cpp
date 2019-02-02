@@ -160,7 +160,29 @@ namespace Codmap
 
 		// textures
 
-		/*for (auto texture : textureSet)
+		typedef void(*exportImage_t)(const std::string& filepath, const Codmap::Texture* texture);
+
+		exportImage_t exportImage;
+		exportImage_t exportNormalmap;
+		exportImage_t exportCubeMap;
+		exportImage_t exportCubeMapEqui;
+
+		if (world.game == IW3 || world.game == IW4 || world.game == IW5)
+		{
+			exportImage = Image::D3D9::exportImage;
+			exportNormalmap = Image::D3D9::exportNormalmap;
+			exportCubeMap = Image::D3D9::exportCubeMap;
+			exportCubeMapEqui = Image::D3D9::exportCubeMapEqui;
+		}
+		else
+		{
+			exportImage = Image::D3D11::exportImage;
+			exportNormalmap = Image::D3D11::exportNormalmap;
+			//exportCubeMap = Image::D3D11::exportCubeMap;
+			//exportCubeMapEqui = Image::D3D11::exportCubeMapEqui;
+		}
+
+		for (auto texture : textureSet)
 		{
 			switch (texture->textureType)
 			{
@@ -171,23 +193,23 @@ namespace Codmap
 					if (texture->mapType == MAP_CUBE)
 					{
 						//Image::exportImage(textureFolder, texture);
-						//Image::exportCubeMap(textureFolder, texture);
-						//Image::exportCubeMapEqui(textureFolder, texture);
+						//exportCubeMap(textureFolder, texture);
+						//exportCubeMapEqui(textureFolder, texture);
 					}
 					else
 					{
-						Image::exportImage(textureFolder, texture);
+						exportImage(textureFolder, texture);
 					}
 					break;
 				
 				case TEXTURE_NORMAL:
-					Image::exportNormalmap(textureFolder, texture);
+					exportNormalmap(textureFolder, texture);
 					break;
 				
 				case TEXTURE_WATER:
-					Image::exportImage(textureFolder, texture);
+					exportImage(textureFolder, texture);
 					break;
 			}
-		}*/
+		}
 	}
 };

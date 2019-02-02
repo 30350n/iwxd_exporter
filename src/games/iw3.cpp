@@ -90,7 +90,7 @@ namespace IW3
 		memcpy(outWorld->sky.sunRotation, gfxWorld->sunParams.angles, sizeof(float) * 3);
 		memcpy(outWorld->sky.sunColor, gfxWorld->sunParams.sunColor, sizeof(float) * 3);
 
-		outWorld->sky.skyTexture.d3dTexture.cubemap = gfxWorld->skyImage->texture.cubemap;
+		outWorld->sky.skyTexture.d3dTexture.d3d9cubemap = gfxWorld->skyImage->texture.cubemap;
 		outWorld->sky.skyTexture.name = gfxWorld->skyImage->name;
 		outWorld->sky.skyTexture.textureType = (Codmap::TextureType)gfxWorld->skyImage->mapType;
 
@@ -136,7 +136,7 @@ namespace IW3
 					case SemanticName::TS_NORMAL_MAP:
 					case SemanticName::TS_SPECULAR_MAP:
 						material.textures[j].name = materials[i]->textures[j].info.image->name;
-						material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.image->texture.basemap;
+						material.textures[j].d3dTexture.d3d9basemap = materials[i]->textures[j].info.image->texture.basemap;
 						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.image->mapType)->second;
 						break;
 
@@ -149,7 +149,7 @@ namespace IW3
 							materials[i]->textures[j].info.water->map->image->mapType);
 
 						material.textures[j].name = materials[i]->textures[j].info.water->map->image->name;
-						material.textures[j].d3dTexture.basemap = materials[i]->textures[j].info.water->map->image->texture.basemap;
+						material.textures[j].d3dTexture.d3d9basemap = materials[i]->textures[j].info.water->map->image->texture.basemap;
 						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.water->map->image->mapType)->second;
 						break;
 				}
@@ -268,7 +268,10 @@ namespace IW3
 				Util::unpackPackedUnitVec_A(vertex.normal, gfxWorld->vertices[index].normal);
 				vertex.uvs[0].pos[0] = gfxWorld->vertices[index].uv[0];
 				vertex.uvs[0].pos[1] = 1.0f - gfxWorld->vertices[index].uv[1];
-				memcpy(vertex.colors[0], gfxWorld->vertices[index].color, sizeof(uint8_t) * 4);
+				vertex.colors[0][0] = gfxWorld->vertices[index].color[3];
+				vertex.colors[0][1] = gfxWorld->vertices[index].color[3];
+				vertex.colors[0][2] = gfxWorld->vertices[index].color[3];
+				vertex.colors[0][3] = gfxWorld->vertices[index].color[3];
 
 				outWorld->surfaces[i].vertices[j] = vertex;
 			}
