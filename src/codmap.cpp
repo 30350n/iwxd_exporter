@@ -69,7 +69,7 @@ namespace Codmap
 		Util::createDirectoryRec(mapFolder);
 		Util::createDirectoryRec(textureFolder);
 
-		std::string filename = mapFolder + world.name + ".codmap";
+		std::string filename = mapFolder + world.name + ".iw3map";
 
 		std::ofstream file;
 		file.open(filename, std::ios::binary);
@@ -160,7 +160,7 @@ namespace Codmap
 
 		// textures
 
-		for (auto texture : textureSet)
+		/*for (auto texture : textureSet)
 		{
 			switch (texture->textureType)
 			{
@@ -188,6 +188,6 @@ namespace Codmap
 					Image::exportImage(textureFolder, texture);
 					break;
 			}
-		}
+		}*/
 	}
 };

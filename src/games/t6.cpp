@@ -73,6 +73,11 @@ namespace T6
 
 		delete world;
 	}
+
+	void load(GfxWorld* gfxWorld, Codmap::World* outWorld)
+	{
+
+	}
 };
 
 #endif

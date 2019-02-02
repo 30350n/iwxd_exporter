@@ -40,6 +40,12 @@ namespace Codmap
 		MAP_CUBE,
 	};
 
+	struct AABB
+	{
+		float mins[3];
+		float maxs[3];
+	};
+
 	struct UV
 	{
 		float pos[2];
@@ -106,6 +112,8 @@ namespace Codmap
 		std::vector<Face> faces;
 		uint8_t materialCount;
 		uint32_t materialIndices[MAX_LAYERS];
+		AABB aabb;
+
 	};
 
 	struct XModel

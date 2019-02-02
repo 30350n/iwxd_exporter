@@ -1,6 +1,7 @@
 #ifdef X86
 #include "../stdafx.hpp"
 #include "../codmap.hpp"
+#include "../merge.hpp"
 #include "iw3.hpp"
 
 namespace IW3
@@ -68,6 +69,10 @@ namespace IW3
 
 		Codmap::World* world = new Codmap::World;
 		load(gameWorld, world);
+
+#ifdef USE_MERGE
+		Merge::mergeWorld(*world);
+#endif
 
 		Codmap::exportCodmap(*world);
 
@@ -178,30 +183,31 @@ namespace IW3
 				// vertices
 
 				uint16_t surfaceIndex = xmodels[i]->lodInfo[HIGHEST_LOD].firstSurface + j;
+				XSurface* inputSurface = &xmodels[i]->surfaces[surfaceIndex];
 
-				outWorld->xmodels[i].surfaces[surfaceIndex].vertices.resize(xmodels[i]->surfaces[surfaceIndex].vertCount);
-				for (uint16_t k = 0; k < xmodels[i]->surfaces[surfaceIndex].vertCount; k++)
+				outWorld->xmodels[i].surfaces[surfaceIndex].vertices.resize(inputSurface->vertCount);
+				for (uint16_t k = 0; k < inputSurface->vertCount; k++)
 				{
 					Codmap::Vertex vertex;
 
-					memcpy(vertex.pos, xmodels[i]->surfaces[surfaceIndex].verts[k].pos, sizeof(float) * 3);
-					Util::unpackPackedUnitVec_A(vertex.normal, xmodels[i]->surfaces[surfaceIndex].verts[k].normal);
-					Util::unpackPackedTexCoords(vertex.uvs[0].pos, xmodels[i]->surfaces[surfaceIndex].verts->uv);
-					memcpy(vertex.colors[0], xmodels[i]->surfaces[surfaceIndex].verts[k].color, sizeof(uint8_t) * 4);
+					memcpy(vertex.pos, inputSurface->verts[k].pos, sizeof(float) * 3);
+					Util::unpackPackedUnitVec_A(vertex.normal, inputSurface->verts[k].normal);
+					Util::unpackPackedTexCoords(vertex.uvs[0].pos, inputSurface->verts[k].uv);
+					memcpy(vertex.colors[0], inputSurface->verts[k].color, sizeof(uint8_t) * 4);
 
 					outWorld->xmodels[i].surfaces[j].vertices[k] = vertex;
 				}
 
 				// faces
 
-				outWorld->xmodels[i].surfaces[surfaceIndex].faces.resize(xmodels[i]->surfaces[surfaceIndex].triCount);
-				for (uint16_t k = 0; k < xmodels[i]->surfaces[surfaceIndex].triCount; k++)
+				outWorld->xmodels[i].surfaces[surfaceIndex].faces.resize(inputSurface->triCount);
+				for (uint16_t k = 0; k < inputSurface->triCount; k++)
 				{
 					Codmap::Face face;
 
-					face.indices[0] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 0];
-					face.indices[1] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 1];
-					face.indices[2] = xmodels[i]->surfaces[surfaceIndex].triIndices[k * 3 + 2];
+					face.indices[0] = inputSurface->triIndices[k * 3 + 0];
+					face.indices[1] = inputSurface->triIndices[k * 3 + 1];
+					face.indices[2] = inputSurface->triIndices[k * 3 + 2];
 
 					outWorld->xmodels[i].surfaces[j].faces[k] = face;
 				}
