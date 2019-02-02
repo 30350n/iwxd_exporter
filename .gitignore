@@ -1,9 +1,4 @@
 .vs/*
-*.sln
-
 Debug/*
 Release/*
 x64/*
-
-*.vcxproj
-*.vcxproj.*
