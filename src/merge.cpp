@@ -181,6 +181,8 @@ namespace Merge
 
 	void mergeWorld(Codmap::World& world)
 	{
+		printf("merging...\n");
+
 		// generate aabbs
 
 		uint32_t surfaceCount = world.surfaces.size();

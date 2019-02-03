@@ -13,7 +13,7 @@ namespace IW5
 		{ TS_2D,			Codmap::TEXTURE_UNKNOWN },
 		{ TS_FUNCTION,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_COLOR_MAP,		Codmap::TEXTURE_COLOR },
-		{ TS_UNUSED_1,		Codmap::TEXTURE_UNKNOWN },
+		{ TS_DETAIL_MAP,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_UNUSED_2,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_NORMAL_MAP,	Codmap::TEXTURE_NORMAL },
 		{ TS_UNUSED_3,		Codmap::TEXTURE_UNKNOWN },
@@ -119,6 +119,17 @@ namespace IW5
 			material.textureCount = materials[i]->textureCount;
 			for (uint8_t j = 0; j < materials[i]->textureCount; j++)
 			{
+#ifdef DEBUG
+				if (materials[i]->textureTable[j].semantic == TS_UNUSED_2 || 
+					materials[i]->textureTable[j].semantic == TS_UNUSED_3 || 
+					materials[i]->textureTable[j].semantic == TS_UNUSED_4 || 
+					materials[i]->textureTable[j].semantic == TS_UNUSED_5 || 
+					materials[i]->textureTable[j].semantic == TS_UNUSED_6)
+				{
+					printf("%s has unused semantic %i\n", materials[i]->textureTable[j].image->name, materials[i]->textureTable[j].semantic);
+				}
+#endif
+
 				material.textures[j].textureType = semanticToTextureType.find(materials[i]->textureTable[j].semantic)->second;
 
 				switch (materials[i]->textureTable[j].semantic)

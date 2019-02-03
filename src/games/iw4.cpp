@@ -117,6 +117,18 @@ namespace IW4
 			material.textureCount = materials[i]->textureCount;
 			for (uint8_t j = 0; j < materials[i]->textureCount; j++)
 			{
+#ifdef DEBUG
+				if (materials[i]->textureTable[j].semantic == TS_UNUSED_1 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_2 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_3 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_4 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_5 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_6)
+				{
+					printf("%s has unused semantic %i\n", materials[i]->textureTable[j].image->name, materials[i]->textureTable[j].semantic);
+				}
+#endif
+
 				material.textures[j].textureType = semanticToTextureType.find(materials[i]->textureTable[j].semantic)->second;
 
 				switch (materials[i]->textureTable[j].semantic)

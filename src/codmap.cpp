@@ -64,6 +64,8 @@ namespace Codmap
 
 	void exportCodmap(World world)
 	{
+		printf("exporting...\n");
+
 		// create file
 
 		Util::createDirectoryRec(mapFolder);
