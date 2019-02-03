@@ -106,6 +106,40 @@ namespace Merge
 		}
 	}
 
+	bool intersect(Codmap::AABB& a, Codmap::AABB& b)
+	{
+		return (a.mins[0] <= b.maxs[0] && a.maxs[0] >= b.mins[0]) &&
+			(a.mins[1] <= b.maxs[1] && a.maxs[1] >= b.mins[1]) &&
+			(a.mins[2] <= b.maxs[2] && a.maxs[2] >= b.mins[2]);
+	}
+
+	void splitSurface(Codmap::Surface& surface, Codmap::Surface& result)
+	{
+		result.materialCount = 1;
+
+		std::vector<uint32_t> removableFaces1;
+
+		for (uint32_t face1 = 0; face1 < surface.faces.size(); face1++)
+		{
+			for (uint32_t face2 = face1 + 1; face2 < surface.faces.size(); face2++)
+			{
+				if (compareFaces(surface, surface, face1, face2))
+				{
+					mergeFaces(surface, surface, face1, face2, result);
+					removableFaces1.push_back(face1);
+					break;
+				}
+			}
+		}
+
+		std::reverse(removableFaces1.begin(), removableFaces1.end());
+
+		for (uint32_t i = 0; i < removableFaces1.size(); i++)
+		{
+			surface.faces.erase(surface.faces.begin() + removableFaces1[i]);
+		}
+	}
+
 	void mergeSurfaces(Codmap::Surface& surface1, Codmap::Surface& surface2, Codmap::Surface& result)
 	{
 		result.materialCount = surface1.materialCount + surface2.materialCount;
@@ -145,13 +179,6 @@ namespace Merge
 		}
 	}
 
-	bool intersect(Codmap::AABB& a, Codmap::AABB& b)
-	{
-		return (a.mins[0] <= b.maxs[0] && a.maxs[0] >= b.mins[0]) &&
-			   (a.mins[1] <= b.maxs[1] && a.maxs[1] >= b.mins[1]) &&
-			   (a.mins[2] <= b.maxs[2] && a.maxs[2] >= b.mins[2]);
-	}
-
 	bool canBeMerged(Codmap::Surface& surface1, Codmap::Surface& surface2)
 	{
 		// check for same materials
@@ -181,6 +208,24 @@ namespace Merge
 
 	void mergeWorld(Codmap::World& world)
 	{
+		// split surfaces
+
+		for (uint32_t i = 0; i < world.surfaces.size(); i++)
+		{
+			Codmap::Surface newSurface;
+			splitSurface(world.surfaces[i], newSurface);
+
+			if (newSurface.vertices.size() > 0)
+			{
+				newSurface.materialIndices[0] = world.materials.size();
+
+				Codmap::Material newMaterial = world.materials[world.surfaces[i].materialIndices[0]];
+				newMaterial.name += "_second";
+
+				world.materials.push_back(newMaterial);
+			}
+		}
+
 		// generate aabbs
 
 		uint32_t surfaceCount = world.surfaces.size();
