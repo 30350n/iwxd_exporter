@@ -7,12 +7,6 @@ namespace Merge
 	inline bool compareVertices(Codmap::Vertex& vertex1, Codmap::Vertex& vertex2)
 	{
 		return (memcmp(vertex1.pos, vertex2.pos, sizeof(float) * 3) == 0) && (memcmp(vertex1.normal, vertex2.normal, sizeof(float) * 3) == 0);
-		/*return pow(vertex1.pos[0] - vertex2.pos[0], 2) < 0.0001 &&
-			   pow(vertex1.pos[1] - vertex2.pos[1], 2) < 0.0001 &&
-			   pow(vertex1.pos[2] - vertex2.pos[2], 2) < 0.0001 &&
-			   pow(vertex1.normal[0] - vertex2.normal[0], 2) < 0.001 &&
-			   pow(vertex1.normal[1] - vertex2.normal[1], 2) < 0.001 &&
-			   pow(vertex1.normal[2] - vertex2.normal[2], 2) < 0.001;*/
 	}
 
 	inline bool compareFaces(Codmap::Surface& surface1, Codmap::Surface& surface2, uint32_t face1, uint32_t face2)
@@ -20,22 +14,6 @@ namespace Merge
 		return compareVertices(surface1.vertices[surface1.faces[face1].indices[0]], surface2.vertices[surface2.faces[face2].indices[0]]) &&
 			   compareVertices(surface1.vertices[surface1.faces[face1].indices[1]], surface2.vertices[surface2.faces[face2].indices[1]]) &&
 			   compareVertices(surface1.vertices[surface1.faces[face1].indices[2]], surface2.vertices[surface2.faces[face2].indices[2]]);
-
-		/*uint32_t hits = 0;
-
-		for (uint32_t i = 0; i < 3; i++)
-		{
-			for (uint32_t j = 0; j < 3; j++)
-			{
-				if (compareVertices(surface1.vertices[surface1.faces[face1].indices[i]], surface2.vertices[surface2.faces[face2].indices[j]]))
-				{
-					hits++;
-					break;
-				}
-			}
-		}
-
-		return hits == 3;*/
 	}
 
 	void mergeFaces(Codmap::Surface& surface1, Codmap::Surface& surface2, uint32_t face1, uint32_t face2, Codmap::Surface& destSurface)
@@ -70,6 +48,62 @@ namespace Merge
 		}
 
 		destSurface.faces.push_back(newFace);
+	}
+
+	void removeUnusedVertices(Codmap::Surface& surface)
+	{
+		std::vector<bool> used;
+		used.resize(surface.vertices.size());
+
+		for (auto& face : surface.faces)
+		{
+			used[face.indices[0]] = true;
+			used[face.indices[1]] = true;
+			used[face.indices[2]] = true;
+		}
+
+		std::vector<uint32_t> indexRemap;
+		indexRemap.resize(surface.vertices.size());
+		std::vector<uint32_t> removableVertices;
+
+		for (uint32_t i = 0; i < surface.vertices.size(); i++)
+		{
+			if (!used[i])
+			{
+				removableVertices.push_back(i);
+			}
+
+			indexRemap[i] = i - removableVertices.size();
+		}
+
+		std::reverse(removableVertices.begin(), removableVertices.end());
+
+		for (uint32_t index : removableVertices)
+		{
+			surface.vertices.erase(surface.vertices.begin() + index);
+		}
+
+		for (auto& face : surface.faces)
+		{
+			face.indices[0] = indexRemap[face.indices[0]];
+			face.indices[1] = indexRemap[face.indices[1]];
+			face.indices[2] = indexRemap[face.indices[2]];
+		}
+	}
+
+	void generateAABB(Codmap::Surface& surface)
+	{
+		memcpy(surface.aabb.maxs, surface.vertices[0].pos, sizeof(float) * 3);
+		memcpy(surface.aabb.mins, surface.vertices[0].pos, sizeof(float) * 3);
+
+		for (uint32_t i = 0; i < surface.vertices.size(); i++)
+		{
+			for (uint32_t j = 0; j < 3; j++)
+			{
+				surface.aabb.maxs[j] = max(surface.aabb.maxs[j], surface.vertices[i].pos[j]);
+				surface.aabb.mins[j] = min(surface.aabb.mins[j], surface.vertices[i].pos[j]);
+			}
+		}
 	}
 
 	void mergeSurfaces(Codmap::Surface& surface1, Codmap::Surface& surface2, Codmap::Surface& result)
@@ -108,21 +142,6 @@ namespace Merge
 		for (uint32_t i = 0; i < removableFaces1.size(); i++)
 		{
 			surface1.faces.erase(surface1.faces.begin() + removableFaces1[i]);
-		}
-	}
-
-	void generateAABB(Codmap::Surface& surface)
-	{
-		memcpy(surface.aabb.maxs, surface.vertices[0].pos, sizeof(float) * 3);
-		memcpy(surface.aabb.mins, surface.vertices[0].pos, sizeof(float) * 3);
-
-		for (uint32_t i = 0; i < surface.vertices.size(); i++)
-		{
-			for (uint32_t j = 0; j < 3; j++)
-			{
-				surface.aabb.maxs[j] = max(surface.aabb.maxs[j], surface.vertices[i].pos[j]);
-				surface.aabb.mins[j] = min(surface.aabb.mins[j], surface.vertices[i].pos[j]);
-			}
 		}
 	}
 
@@ -191,12 +210,30 @@ namespace Merge
 						generateAABB(newSurface);
 						world.surfaces.push_back(newSurface);
 						surfaceCount++;
-						printf("\r[%i/%i] (j: %i)", i, surfaceCount, j);
 					}
 				}
 			}
 		}
 
-		printf("\n");
+		// remove unused vertices
+
+		std::vector<uint32_t> emptySurfaces;
+
+		for (uint32_t i = 0; i < world.surfaces.size(); i++)
+		{
+			removeUnusedVertices(world.surfaces[i]);
+
+			if (world.surfaces[i].vertices.size() == 0)
+			{
+				emptySurfaces.push_back(i);
+			}
+		}
+
+		std::reverse(emptySurfaces.begin(), emptySurfaces.end());
+
+		for (uint32_t index : emptySurfaces)
+		{
+			world.surfaces.erase(world.surfaces.begin() + index);
+		}
 	}
 };
