@@ -4,50 +4,17 @@ uint64 hwID;
 uint8 gameID;
 uint32 nameIndex;
 
-uint8 isPov;
-
 frames
 {
-	uint8 isValid; // 0 for the last frame
+	uint8 isValid; // 1 for valid frames, 0 for the last frame
 
     // camera
 
     float fov;
 	float pos[3];
 	float rot[3];
-
-    // pov
-
-    hasPov
-    (
-        uint32 nameIndex;
-        uint8 isAlive;
-        uint8 hasViewmodel;
-
-        hasViewmodel && isAlive
-        (
-            float pos[3];
-            float rot[3];
-
-            uint32 handModelIndex;
-            uint32 gunModelIndex;
-            
-            uint32 attachmentCount;
-            attachments
-            {
-                uint32 attachmentModelIndex;
-                uint32 attachStringIndex;
-            }
-
-            uint16 boneCount
-			bones
-            {
-                uint32 nameIndex;
-                float pos[3];
-                float rot[3];
-            }
-        )
-    )
+	
+	// entities
 
     uint16 entityCount
     {
@@ -57,32 +24,26 @@ frames
         float pos[3];
         float rot[3];
 
-        uint32 modelIndex;
-
-        type == player or type == corpse
-        {
-        	uint32 headModelIndex;
-        }
-
-        type == player
-        (
-            uint32 gunModelIndex;
-            
-            uint32 attachmentCount;
+		uint8 modelCount
+		models
+		{
+			uint32 modelIndex;
+			
+			uint16 boneCount
+			bones
+			{
+				uint32 nameIndex;
+				float pos[3];
+				float rot[3];
+			}
+			
+			uint32 attachmentCount;
             attachments
             {
                 uint32 attachmentModelIndex;
-                uint32 attachStringIndex;
+                uint32 attachmentBoneNameIndex;
             }
-        )
-
-        uint16 boneCount
-		bones
-        {
-            uint32 nameIndex;
-            float pos[3];
-            float rot[3];
-        }
+		}
     }
 }
 
@@ -103,7 +64,7 @@ xmodels
 	uint16 surfaceCount;
 	surfaces
 	{
-		uint32 material;
+		uint32 materialIndex;
 		uint32 vertexCount;
 		vertices
 		{
