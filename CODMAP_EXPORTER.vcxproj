@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="src\games\h1.cpp" />
     <ClCompile Include="src\games\iw3.cpp" />
+    <ClCompile Include="src\games\iw4.cpp" />
     <ClCompile Include="src\games\iw5.cpp" />
     <ClCompile Include="src\games\t6.cpp" />
     <ClCompile Include="src\image.cpp" />
@@ -33,6 +34,7 @@
     <ClInclude Include="src\games\h1.hpp" />
     <ClInclude Include="src\games\iw3.hpp" />
     <ClCompile Include="src\codmap.cpp" />
+    <ClInclude Include="src\games\iw4.hpp" />
     <ClInclude Include="src\games\iw5.hpp" />
     <ClInclude Include="src\games\t6.hpp" />
     <ClInclude Include="src\image.hpp" />
