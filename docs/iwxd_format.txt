@@ -1,0 +1,152 @@
+uint64 timeStamp;
+uint8 formatVersion;
+uint64 hwID;
+uint8 gameID;
+uint32 nameIndex;
+
+uint8 isPov;
+
+frames
+{
+	uint8 isValid; // 0 for the last frame
+
+    // camera
+
+    float fov;
+	float pos[3];
+	float rot[3];
+
+    // pov
+
+    hasPov
+    (
+        uint32 nameIndex;
+        uint8 isAlive;
+        uint8 hasViewmodel;
+
+        hasViewmodel && isAlive
+        (
+            float pos[3];
+            float rot[3];
+
+            uint32 handModelIndex;
+            uint32 gunModelIndex;
+            
+            uint32 attachmentCount;
+            attachments
+            {
+                uint32 attachmentModelIndex;
+                uint32 attachStringIndex;
+            }
+
+            uint16 boneCount
+			bones
+            {
+                uint32 nameIndex;
+                float pos[3];
+                float rot[3];
+            }
+        )
+    )
+
+    uint16 entityCount
+    {
+        uint32 nameIndex;
+        uint8 type;
+
+        float pos[3];
+        float rot[3];
+
+        uint32 modelIndex;
+
+        type == player or type == corpse
+        {
+        	uint32 headModelIndex;
+        }
+
+        type == player
+        (
+            uint32 gunModelIndex;
+            
+            uint32 attachmentCount;
+            attachments
+            {
+                uint32 attachmentModelIndex;
+                uint32 attachStringIndex;
+            }
+        )
+
+        uint16 boneCount
+		bones
+        {
+            uint32 nameIndex;
+            float pos[3];
+            float rot[3];
+        }
+    }
+}
+
+uint32 xmodelCount;
+xmodels
+{
+	uint32 nameIndex;
+	
+	uint16 boneCount;
+	bones
+	{
+		uint32 nameIndex;
+		int16 parent;
+		float pos[3];
+		float rot[3];
+	}
+	
+	uint16 surfaceCount;
+	surfaces
+	{
+		uint32 material;
+		uint32 vertexCount;
+		vertices
+		{
+			float pos[3];
+			float normal[3];
+			float uv[2];
+			uint8 color[4];
+			
+			uint8 boneWeightCount;
+			boneWeights
+			{
+				uint16 boneIndex;
+				float weight;
+			}
+		}
+		
+		uint32 triangleCount; // indexCount = triCount / 3
+		triangles
+		{
+			uint16 index0;
+			uint16 index1;
+			uint16 index2;
+		}
+	}
+}
+
+uint32 materialCount;
+materials
+{
+	uint32 nameIndex;
+	uint8 sortKey;
+	uint32 flags;
+	
+	uint8 textureCount;
+	textures
+	{
+		uint32 nameIndex;
+		uint8 textureType;
+	}
+}
+
+uint32 stringCount;
+strings
+{
+	string str;
+}

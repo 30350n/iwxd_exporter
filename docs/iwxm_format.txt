@@ -1,0 +1,85 @@
+uint64 timeStamp;
+uint8 formatVersion;
+uint64 hwID;
+uint8 gameID;
+string name;
+
+// sky
+
+string skyImage;
+float sunColor[3];
+float sunIntensity;
+float sunRotation[3];
+
+// materials
+
+uint32 materialCount;
+materials
+{
+	string name;
+	uint8 sortKey;
+	uint32 flags;
+	
+	// textures
+	
+	uint8 textureCount;
+	textures
+	{
+		string name;
+		uint8 textureType;
+	}
+}
+
+// xmodels
+
+uint32 xmodelCount;
+xmodels
+{
+	string name;
+	
+	uint32 surfaceCount;
+	{
+		... // see "surfaces" below
+	}
+	
+	uint32 instanceCount;
+	instance
+	{
+		float pos[3];
+		float rot[3];
+		float scale;
+	}
+}
+
+// surfaces
+
+uint32 surfaceCount;
+surfaces
+{
+	uint8 materialCount;
+	materials
+	{
+		uint32 materialIndex;
+	}
+	
+	uint32 vertexCount;
+	vertices
+	{
+		float pos[3];
+		float normal[3];
+		
+		layers // layerCount = materialCount
+		{
+			float uv[2];
+			uint8 color[4];
+		}
+	}
+	
+	uint32 triangleCount;
+	triangles
+	{
+		uint32 index0;
+		uint32 index1;
+		uint32 index2;
+	}
+}
