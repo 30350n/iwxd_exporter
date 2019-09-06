@@ -167,6 +167,7 @@ namespace Codmap
 		exportImage_t exportCubeMap;
 		exportImage_t exportCubeMapEqui;
 
+#ifdef X86
 		if (world.game == IW3 || world.game == IW4 || world.game == IW5)
 		{
 			exportImage = Image::D3D9::exportImage;
@@ -174,6 +175,7 @@ namespace Codmap
 			exportCubeMap = Image::D3D9::exportCubeMap;
 			exportCubeMapEqui = Image::D3D9::exportCubeMapEqui;
 		}
+
 		else
 		{
 			exportImage = Image::D3D11::exportImage;
@@ -181,6 +183,10 @@ namespace Codmap
 			//exportCubeMap = Image::D3D11::exportCubeMap;
 			//exportCubeMapEqui = Image::D3D11::exportCubeMapEqui;
 		}
+#else
+		exportImage = Image::D3D11::exportImage;
+		exportNormalmap = Image::D3D11::exportNormalmap;
+#endif
 
 		for (auto texture : textureSet)
 		{

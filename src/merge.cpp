@@ -30,7 +30,7 @@ namespace Merge
 			memcpy(&newVertex.uvs[surface1.materialCount], &surface2.vertices[surface2.faces[face2].indices[i]].uvs, sizeof(Codmap::UV) * surface2.materialCount);
 			memcpy(&newVertex.colors[surface1.materialCount], &surface2.vertices[surface2.faces[face2].indices[i]].colors, sizeof(uint8_t) * 4 * surface2.materialCount);
 
-			newFace.indices[i] = destSurface.vertices.size();
+			newFace.indices[i] = (uint32_t)destSurface.vertices.size();
 
 			for (uint32_t j = 0; j < destSurface.vertices.size(); j++)
 			{
@@ -73,7 +73,7 @@ namespace Merge
 				removableVertices.push_back(i);
 			}
 
-			indexRemap[i] = i - removableVertices.size();
+			indexRemap[i] = i - (uint32_t)removableVertices.size();
 		}
 
 		std::reverse(removableVertices.begin(), removableVertices.end());
@@ -210,6 +210,7 @@ namespace Merge
 	{
 		// split surfaces
 
+		std::vector<Codmap::Surface> newSurfaces;
 		for (uint32_t i = 0; i < world.surfaces.size(); i++)
 		{
 			Codmap::Surface newSurface;
@@ -217,18 +218,34 @@ namespace Merge
 
 			if (newSurface.vertices.size() > 0)
 			{
-				newSurface.materialIndices[0] = world.materials.size();
+				std::string materialName = world.materials[world.surfaces[i].materialIndices[0]].name + "_2";
 
-				Codmap::Material newMaterial = world.materials[world.surfaces[i].materialIndices[0]];
-				newMaterial.name += "_second";
+				auto iterator = std::find_if(world.materials.begin(), world.materials.end(), [materialName](const Codmap::Material& material) { return material.name == materialName; });
+				if (iterator == world.materials.end())
+				{
+					Codmap::Material newMaterial = world.materials[world.surfaces[i].materialIndices[0]];
+					newMaterial.name += "_2";
 
-				world.materials.push_back(newMaterial);
+					newSurface.materialIndices[0] = (uint32_t)world.materials.size();
+					world.materials.push_back(newMaterial);
+				}
+				else
+				{
+					newSurface.materialIndices[0] = (uint32_t)std::distance(world.materials.begin(), iterator);
+				}
+
+				newSurfaces.push_back(newSurface);
 			}
+		}
+
+		for (Codmap::Surface surface : newSurfaces)
+		{
+			world.surfaces.push_back(surface);
 		}
 
 		// generate aabbs
 
-		uint32_t surfaceCount = world.surfaces.size();
+		uint32_t surfaceCount = (uint32_t)world.surfaces.size();
 		
 		for (uint32_t i = 0; i < surfaceCount; i++)
 		{
@@ -279,6 +296,32 @@ namespace Merge
 		for (uint32_t index : emptySurfaces)
 		{
 			world.surfaces.erase(world.surfaces.begin() + index);
+		}
+
+		// sort material indices
+
+		std::vector<Codmap::Surface*> allSurfaces;
+
+		for (uint32_t i = 0; i < world.surfaces.size(); i++)
+		{
+			allSurfaces.push_back(&world.surfaces[i]);
+		}
+
+		for (uint32_t i = 0; i < world.xmodels.size(); i++)
+		{
+			for (uint32_t j = 0; j < world.xmodels[i].surfaces.size(); j++)
+			{
+				allSurfaces.push_back(&world.xmodels[i].surfaces[j]);
+			}
+		}
+
+		for (Codmap::Surface* surface : allSurfaces)
+		{
+			std::sort(std::begin(surface->materialIndices), std::end(surface->materialIndices), 
+				[world](const uint32_t& a, const uint32_t& b)
+			{
+				return world.materials[a].sortKey < world.materials[b].sortKey;
+			});
 		}
 	}
 };

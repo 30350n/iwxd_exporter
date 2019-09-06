@@ -7,6 +7,7 @@ namespace H1
 
 	enum XAssetType
 	{
+		IMAGE = 0x10,
 		GFXWORLD = 0x1F,
 	};
 

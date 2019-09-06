@@ -65,6 +65,14 @@ namespace IW3
 #ifdef DEBUG
 		printf("GfxWorld: %p\n", (void*)gameWorld);
 		getchar();
+
+		void* xmodel = DB_FindXAssetHeader(XAssetType::XMODEL, "body_mp_arab_regular_engineer");
+		printf("XModel: %p\n", xmodel);
+		getchar();
+
+		void* colMap = DB_FindXAssetHeader(XAssetType::COL_MAP_MP, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
+		printf("ColMap: %p\n", colMap);
+		getchar();
 #endif
 
 		Codmap::World* world = new Codmap::World;

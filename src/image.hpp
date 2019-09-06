@@ -12,6 +12,7 @@
 
 namespace Image
 {
+#ifdef X86
 	namespace D3D9
 	{
 		extern void exportImage(const std::string& filepath, const Codmap::Texture* texture);
@@ -19,6 +20,7 @@ namespace Image
 		extern void exportCubeMapEqui(const std::string& filepath, const Codmap::Texture* texture);
 		extern void exportCubeMap(const std::string& filepath,	const Codmap::Texture* texture);
 	}
+#endif
 
 	namespace D3D11
 	{

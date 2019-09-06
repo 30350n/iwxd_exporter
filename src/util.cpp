@@ -101,7 +101,7 @@ namespace Util
 		unpacked[1] = (reinterpret_cast<float&>(y) - 3.0f) * 8208.0312f;
 		unpacked[2] = (reinterpret_cast<float&>(z) - 3.0f) * 8208.0312f;
 
-		printf("B: vector: %g %g %g\n", unpacked[0], unpacked[1], unpacked[2]);
+		//printf("B: vector: %g %g %g\n", unpacked[0], unpacked[1], unpacked[2]);
 	}
 
 	void unpackPackedUnitVec_C(float* unpacked, uint32_t packed)
@@ -110,6 +110,6 @@ namespace Util
 		unpacked[1] = (float)((packed >> 10) & 0x3FF) / 1023.0f * 2.0f - 1.0f;
 		unpacked[2] = (float)((packed >> 20) & 0x3FF) / 1023.0f * 2.0f - 1.0f;
 
-		printf("B: vector: %g %g %g\n", unpacked[0], unpacked[1], unpacked[2]);
+		//printf("B: vector: %g %g %g\n", unpacked[0], unpacked[1], unpacked[2]);
 	}
 }

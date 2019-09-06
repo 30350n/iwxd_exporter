@@ -30,7 +30,7 @@ namespace Util
 	template<typename T>
 	static void write(std::ofstream& file, T value)
 	{
-		value = SwapEndian<T>(value);
+		//value = SwapEndian<T>(value);
 		file.write(reinterpret_cast<char*>(&value), sizeof(T));
 	}
 

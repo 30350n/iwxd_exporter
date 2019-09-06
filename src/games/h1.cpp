@@ -44,12 +44,21 @@ namespace H1
 	typedef dvar_s* (__fastcall* Dvar_FindVar_t)(const char* dvar);
 	//typedef uint64_t (__fastcall* SL_GetCanonicalString_t)(const char* string);
 
+	Dvar_FindVar_t Dvar_FindVar;
+	DB_FindXAssetHeader_t DB_FindXAssetHeader;
+
+	uintptr_t* assetPool;
+	uint32_t* assetPoolSizes;
+
 	void main()
 	{
 		uint64_t baseAddress = (uint64_t)GetModuleHandle(NULL);
 
-		Dvar_FindVar_t Dvar_FindVar = (Dvar_FindVar_t)(baseAddress + 0x183E70);
-		DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)(baseAddress + 0x3950E0);
+		Dvar_FindVar = (Dvar_FindVar_t)(baseAddress + 0x183E70);
+		DB_FindXAssetHeader = (DB_FindXAssetHeader_t)(baseAddress + 0x3950E0);
+		assetPool = (uintptr_t*)(baseAddress + 0x10B4460);
+		assetPoolSizes = (uint32_t*)(baseAddress + 0x10B3C80);
+
 		//SL_GetCanonicalString_t SL_GetCanonicalString = (SL_GetCanonicalString_t)(baseAddress + 0x504A20);
 
 		/*char* testString = new char[64];
@@ -74,7 +83,24 @@ namespace H1
 		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(XAssetType::GFXWORLD, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()), 0);
 
 #ifdef DEBUG
-		printf("GfxWorld: %p\n", (void*)gameWorld);
+		printf("GfxWorld: %p\n", gameWorld);
+		getchar();
+
+		GfxImage* image3 = (GfxImage*)DB_FindXAssetHeader(XAssetType::IMAGE, "h1_cinderblock_brick_04_nml", 0);
+		printf("GfxImage: %p\n", image3);
+		getchar();
+
+		for (uint32_t i = 0; i < assetPoolSizes[XAssetType::IMAGE]; i++)
+		{
+			GfxImage* image = &((GfxImage*)(assetPool[XAssetType::IMAGE] + 8))[i];
+
+			if (image->name && std::string(image->name) == "h1_cinderblock_brick_04_nml")
+			{
+				printf("image: %p %s %i %i\n", image, image->name, image->dimensions[0], image->dimensions[1]);
+			}
+		}
+
+		printf("finished\n");
 		getchar();
 #endif
 
@@ -146,18 +172,6 @@ namespace H1
 				{
 					semanticsSet[thing->first].push_back(materials[i]->textures[j].info.image->name);
 				}
-
-				if (materials[i]->textures[j].semantic == SemanticName::TS_COLOR_MAP)
-				{
-					if (materials[i]->textures[j].semanticHash != 0xA0AB1041)
-					{
-						//printf("0x%X\n", materials[i]->textures[j].semanticHash);
-					}
-					else
-					{
-						//printf("RIGHT\n");
-					}
-				}
 				
 				auto type = semanticToTextureType.find(materials[i]->textures[j].semantic);
 				if (type == semanticToTextureType.end())
@@ -169,19 +183,22 @@ namespace H1
 					material.textures[j].textureType = type->second;
 				}
 
+				GfxImage* image;
 				switch (materials[i]->textures[j].semantic)
 				{
 					case SemanticName::TS_COLOR_MAP:
 					case SemanticName::TS_NORMAL_MAP:
 					case SemanticName::TS_SPECULAR_MAP:
-						material.textures[j].name = materials[i]->textures[j].info.image->name;
-						material.textures[j].d3dTexture.map = materials[i]->textures[j].info.image->texture.map;
-						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.image->mapType)->second;
+						image = (GfxImage*)DB_FindXAssetHeader(XAssetType::IMAGE, materials[i]->textures[j].info.image->name, 0);
+
+						material.textures[j].name = image->name;
+						material.textures[j].d3dTexture.d3d11map = image->texture.map;
+						material.textures[j].mapType = mapTypeToMapType.find(image->mapType)->second;
 						break;
 
 					case SemanticName::TS_WATER_MAP:
 						material.textures[j].name = materials[i]->textures[j].info.water->map->image->name;
-						material.textures[j].d3dTexture.map = materials[i]->textures[j].info.water->map->image->texture.map;
+						material.textures[j].d3dTexture.d3d11map = materials[i]->textures[j].info.water->map->image->texture.map;
 						material.textures[j].mapType = mapTypeToMapType.find(materials[i]->textures[j].info.water->map->image->mapType)->second;
 						break;
 				}

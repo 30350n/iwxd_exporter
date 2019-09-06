@@ -270,7 +270,7 @@ namespace Image
 			surface->Release();
 		}
 	}
-
+#endif
 	namespace D3D11
 	{
 		void exportImage(const std::string& filepath, const Codmap::Texture* texture)
@@ -554,5 +554,4 @@ namespace Image
 			surface->Release();
 		}*/
 	}
-#endif
 }
