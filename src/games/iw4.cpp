@@ -1,4 +1,4 @@
-#ifdef X86
+#ifdef UNDEFINED //X86
 #include "../stdafx.hpp"
 #include "../codmap.hpp"
 #include "../merge.hpp"
@@ -54,7 +54,7 @@ namespace IW4
 			return;
 		}
 
-		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(0x15, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
+		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(0x15, util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
 
 #ifdef DEBUG
 		printf("GfxWorld: %p\n", (void*)gameWorld);
@@ -103,7 +103,7 @@ namespace IW4
 		outWorld->materials.resize(materialSet.size());
 		materials.resize(materialSet.size());
 		std::copy(materialSet.begin(), materialSet.end(), materials.begin());
-		std::sort(materials.begin(), materials.end(), Util::pointerCompare);
+		std::sort(materials.begin(), materials.end(), util::pointerCompare);
 
 
 		for (uint32_t i = 0; i < (uint32_t)materials.size(); i++)
@@ -163,7 +163,7 @@ namespace IW4
 
 		xmodels.resize(xmodelSet.size());
 		std::copy(xmodelSet.begin(), xmodelSet.end(), xmodels.begin());
-		std::sort(xmodels.begin(), xmodels.end(), Util::pointerCompare);
+		std::sort(xmodels.begin(), xmodels.end(), util::pointerCompare);
 
 		outWorld->xmodels.resize(xmodels.size());
 		for (uint32_t i = 0; i < (uint32_t)xmodels.size(); i++)
@@ -187,8 +187,8 @@ namespace IW4
 					Codmap::Vertex vertex;
 
 					memcpy(vertex.pos, inputSurface->vertices[k].xyz, sizeof(float) * 3);
-					Util::unpackPackedUnitVec_A(vertex.normal, inputSurface->vertices[k].normal);
-					Util::unpackPackedTexCoords(vertex.uvs[0].pos, inputSurface->vertices[k].texCoord);
+					util::unpackPackedUnitVec_A(vertex.normal, inputSurface->vertices[k].normal);
+					util::unpackPackedTexCoords(vertex.uvs[0].pos, inputSurface->vertices[k].texCoord);
 					memcpy(vertex.colors[0], inputSurface->vertices[k].color, sizeof(uint8_t) * 4);
 
 					outWorld->xmodels[i].surfaces[j].vertices[k] = vertex;
@@ -230,7 +230,7 @@ namespace IW4
 					Codmap::XModelInstance instance;
 
 					memcpy(instance.pos, gfxWorld->models[j].placement.origin, sizeof(float) * 3);
-					Util::matrixToEuler(gfxWorld->models[j].placement.rotation, instance.rot);
+					util::matrixToEuler(gfxWorld->models[j].placement.rotation, instance.rot);
 					instance.scale = gfxWorld->models[j].placement.scale;
 
 					outWorld->xmodels[i].instances.push_back(instance);
@@ -261,7 +261,7 @@ namespace IW4
 				uint32_t index = vertexIndices[j] + gfxWorld->surfaces[i].tris.firstVertex;
 
 				memcpy(vertex.pos, gfxWorld->vertices[index].xyz, sizeof(float) * 3);
-				Util::unpackPackedUnitVec_A(vertex.normal, gfxWorld->vertices[index].normal);
+				util::unpackPackedUnitVec_A(vertex.normal, gfxWorld->vertices[index].normal);
 				vertex.uvs[0].pos[0] = gfxWorld->vertices[index].texCoord[0];
 				vertex.uvs[0].pos[1] = 1.0f - gfxWorld->vertices[index].texCoord[1];
 				vertex.colors[0][0] = gfxWorld->vertices[index].color[3];

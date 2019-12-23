@@ -1,0 +1,25 @@
+#pragma once
+
+namespace memory
+{
+	struct pattern_t
+	{
+		std::string patternString;
+		uintptr_t offset;
+	};
+
+	struct patternByte
+	{
+		bool ignore;
+		uint8_t value;
+	};
+
+	constexpr uintptr_t jmp_size = 1 + sizeof(void*); // 5 on x86 windows machines
+	constexpr uint8_t jmp_opcode = 0xE9;
+	constexpr uint8_t nop_opcode = 0x90;
+
+	void writeJump(void* from, uintptr_t size, void* to);
+	extern bool findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns);
+	extern void* detourFunction(void* function, uintptr_t size, void* hook);
+	extern void restoreFunction(void* function, uintptr_t size, void* hook);
+}

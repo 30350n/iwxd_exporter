@@ -1,9 +1,68 @@
 #pragma once
 
 #ifdef X86
-namespace IW3
+struct IW3
 {
-	extern void main();
+public:
+	// initilization, cleanup
+
+	static uintptr_t CG_DObjGetWorldBoneMatrix_Address;
+	static uintptr_t CG_DObjGetWorldTagMatrix_Address;
+	static uintptr_t CG_DObjGetWorldTagMatrix_PosOffset_Address;
+
+	static bool init(HMODULE game_hModule);
+	static void cleanup();
+
+	// 
+
+	void CL_RunOncePerClientFrame();
+
+	// main template requirements
+
+	struct DObj;
+	struct centity;
+	struct XModel;
+
+	enum EntityType
+	{
+
+	};
+
+	uint32_t ENTITY_COUNT = 0;
+	centity* cg_entities = nullptr;
+	void* clientInfo = nullptr;
+
+	static float getCameraFov();
+	static Vector3 getCameraPosition();
+	static Vector3 getCameraRotation();
+	static DObj* Com_GetClientDObj(uint32_t entityID);
+	static std::string SL_ConvertToString(uint16_t);
+	static void CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint16_t boneIndex, Vector3& position, Matrix3x3& rotation);
+
+	// game structs, functions
+
+	struct DObjAnimMat;
+
+	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint16_t boneIndex);
+
+	struct DObjAnimMat
+	{
+		float rot[4];
+		float pos[3];
+		float weight;
+	};
+
+	struct DObj
+	{
+		uint8_t padding[0x9];		// 0x0
+		uint8_t modelCount;			// 0x9
+		uint8_t padding2[0x3E];		// 0xA
+		DObjAnimMat* animMats;		// 0x48
+		uint8_t padding3[0x14];		// 0x4C
+		XModel** models;			// 0x60
+	};								// 0x64
+
+	// map stuff
 
 	enum XAssetType
 	{
@@ -269,7 +328,7 @@ namespace IW3
 		uint16_t* quaternions;			// 0x10
 		float* transforms;				// 0x14
 		uint8_t* partClassification;	// 0x18
-		uint8_t padding_0x1C[4];		// 0x1C
+		DObjAnimMat* baseMats;			// 0x1C
 		XSurface* surfaces;				// 0x20
 		Material** materials;			// 0x24
 		XModelLodInfo lodInfo[4];		// 0x28

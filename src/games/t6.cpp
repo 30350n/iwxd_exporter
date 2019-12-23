@@ -1,4 +1,4 @@
-#ifdef X86
+#ifdef UNDEFINED //X86
 #include "../stdafx.hpp"
 #include "../codmap.hpp"
 #include "t6.hpp"
@@ -59,7 +59,7 @@ namespace T6
 			return;
 		}
 
-		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(XAssetType::GFXWORLD, Util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
+		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(XAssetType::GFXWORLD, util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
 
 #ifdef DEBUG
 		printf("GfxWorld: %p\n", (void*)gameWorld);
