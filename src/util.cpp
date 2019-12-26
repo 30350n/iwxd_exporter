@@ -15,19 +15,6 @@ namespace util
 		return buffer;
 	}
 
-	void createDirectoryRec(const std::string directory)
-	{
-		size_t seperator = max(max(directory.find_last_of("\\"), directory.find_last_of("//")), directory.find_last_of("/"));
-
-		if (seperator != std::string::npos)
-		{
-			std::string subDirectory = directory.substr(0, seperator);
-			createDirectoryRec(subDirectory);
-		}
-
-		CreateDirectoryA(directory.c_str(), NULL);
-	}
-
 	Matrix4x4 MatrixFromCodData(const Vector3& pos, const Matrix3x3& matrix)
 	{
 		Matrix4x4 result;
@@ -69,8 +56,10 @@ namespace util
 		euler[2] = atan2(matrix[0][1], matrix[0][0]);
 	}
 
-	void quaternionToEulerXModelBone(const Vector4& quaternion, Vector3& euler) // https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles
+	Vector3 quaternionToEulerXModelBone(const Vector4& quaternion) // https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles
 	{
+		Vector3 result;
+
 		double x = -quaternion.data[0];
 		double y = -quaternion.data[1];
 		double z = -quaternion.data[2];
@@ -79,19 +68,21 @@ namespace util
 		// roll (x-axis rotation)
 		double sinr_cosp = 2.0 * (w * x + y * z);
 		double cosr_cosp = 1.0 - 2.0 * (x * x + y * y);
-		euler.data[0] = (float)atan2(sinr_cosp, cosr_cosp);
+		result.data[0] = (float)atan2(sinr_cosp, cosr_cosp);
 
 		// pitch (y-axis rotation)
 		double sinp = 2.0 * (w * y - z * x);
 		if (fabs(sinp) >= 1)
-			euler.data[1] = (float)copysign(3.1415926 / 2, sinp); // use 90 degrees if out of range
+			result.data[1] = (float)copysign(3.1415926 / 2, sinp); // use 90 degrees if out of range
 		else
-			euler.data[1] = (float)asin(sinp);
+			result.data[1] = (float)asin(sinp);
 
 		// yaw (z-axis rotation)
 		double siny_cosp = 2.0 * (w * z + x * y);
 		double cosy_cosp = 1.0 - 2.0 * (y * y + z * z);
-		euler.data[2] = (float)atan2(siny_cosp, cosy_cosp);
+		result.data[2] = (float)atan2(siny_cosp, cosy_cosp);
+
+		return result;
 	}
 
 	bool pointerCompare(const void* a, const void* b)

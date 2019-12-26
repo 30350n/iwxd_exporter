@@ -1,37 +1,62 @@
 #pragma once
 
 #ifdef X86
+
 struct IW3
 {
-public:
-	// initilization, cleanup
+	static const uint8_t gameID = 0;
+	static const uint32_t ENTITY_COUNT = 4096;
+
+	// initilization, cleanup, recording
 
 	static uintptr_t CG_DObjGetWorldBoneMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_PosOffset_Address;
 
+	static std::filesystem::path directory;
+	static std::filesystem::path textureDirectory;
+
+	static bool isWritingFrame;
+
+	static std::ofstream output;
+
+	static uint8_t frameBufferPosition;
+	static std::array<coddemo::Frame, 16> frameBuffer;
+
+	static util::table<std::string> xmodelNameTable;
+	static util::table<coddemo::Material> materialTable;
+	static util::table<std::string> stringTable;
+
 	static bool init(HMODULE game_hModule);
 	static void cleanup();
 
-	// 
-
-	void CL_RunOncePerClientFrame();
+	static void record_start();
+	static void record_stop();
+	
+	static uintptr_t CL_RunOncePerClientFrame_detour;
+	void hkCL_RunOncePerClientFrame();
 
 	// main template requirements
 
 	struct DObj;
 	struct centity;
+	struct clientinfo_t;
 	struct XModel;
 
 	enum EntityType
 	{
-
+		ENTTYPE_INVALID = 0,
+		ENTTYPE_PLAYER = 1,
+		ENTTYPE_CORPSE = 2,
+		ENTTYPE_WEAPON = 3,
+		ENTTYPE_PROJECTILE = 4,
+		ENTTYPE_PROP = 6,
 	};
 
-	uint32_t ENTITY_COUNT = 0;
-	centity* cg_entities = nullptr;
-	void* clientInfo = nullptr;
+	static centity* cg_entities;
+	static clientinfo_t* clientInfo;
 
+	static float currentFov;
 	static float getCameraFov();
 	static Vector3 getCameraPosition();
 	static Vector3 getCameraRotation();
@@ -42,25 +67,73 @@ public:
 	// game structs, functions
 
 	struct DObjAnimMat;
-
 	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint16_t boneIndex);
+	
+	struct CEntPlayerInfo
+	{
+		DObjAnimMat* animMat; // ??
+		// ??
+	};
+
+	struct centity
+	{
+		uint8_t unknown_0x0[0x2];		// 0x0
+		bool currentValid;				// 0x2
+		uint8_t unknown_0x3[0xD];		// 0x3
+		void* killcamRagdollHandle;		// 0x10
+		void* ragdollHandle;			// 0x14
+		uint8_t	unknown_0x18[0x4];		// 0x18
+		float lerpOrigin[3];			// 0x1C
+		float lerpAngles[3];			// 0x28
+		uint8_t	unknown_0x34[0xC];		// 0x34
+		CEntPlayerInfo* playerInfo;		// 0x40
+		uint8_t	unknown_0x44[0x30];		// 0x44
+		float newOrigin[3];				// 0x74
+		uint8_t	unknown_0x80[0x4C];		// 0x80
+		int clientNum;					// 0xCC (handle)
+		EntityType type;				// 0xD0
+		DWORD eFlags;					// 0xD4
+		uint8_t	unknown_0xD8[0xC];		// 0xD8
+		float oldOrigin[3];				// 0xE4
+		uint8_t	unknown_0xF0[0x68];		// 0xF0
+		int parentEntity;				// 0x158
+		uint8_t	unknown_0x15C[0x34];	// 0x15C
+		int weapon;						// 0x190
+		int weaponModel;				// 0x194
+		uint8_t	unknown_0x198[0x28];	// 0x198
+		int isAlive;					// 0x1C0
+		uint8_t	unknown_0x1C4[0x18];	// 0x1C4
+	};									// 0x1DC
+
+	struct clientinfo_t
+	{
+		uint32_t infoValid;				// 0x0
+		void* nextValid;				// 0x4
+		uint32_t clientNum;				// 0x8
+		char name[0x30];				// 0xC
+		char body[0x40];				// 0x3C
+		char head[0x40];				// 0x7C
+		char attachModelNames[6][0x40]; // 0xBC
+		char attachTagNames[6][0x40];	// 0x23C
+		uint8_t unknown[0x110];			// 0x3BC
+	};									// 0x4CC
 
 	struct DObjAnimMat
 	{
-		float rot[4];
-		float pos[3];
-		float weight;
-	};
+		float rot[4];					// 0x0
+		float pos[3];					// 0x10
+		float weight;					// 0x1C
+	};									// 0x20
 
 	struct DObj
 	{
-		uint8_t padding[0x9];		// 0x0
-		uint8_t modelCount;			// 0x9
-		uint8_t padding2[0x3E];		// 0xA
-		DObjAnimMat* animMats;		// 0x48
-		uint8_t padding3[0x14];		// 0x4C
-		XModel** models;			// 0x60
-	};								// 0x64
+		uint8_t unknown_0x0[0x9];		// 0x0
+		uint8_t modelCount;				// 0x9
+		uint8_t unknown_0xA[0x3E];		// 0xA
+		DObjAnimMat* animMats;			// 0x48
+		uint8_t unknown_0x4C[0x14];		// 0x4C
+		XModel** models;				// 0x60
+	};									// 0x64
 
 	// map stuff
 
@@ -129,7 +202,7 @@ public:
 
 	struct DvarValueStringBuf
 	{
-		const char* pad;
+		const char* unknown;
 		char string[12];
 	};
 
@@ -137,7 +210,7 @@ public:
 	{
 		bool enabled;
 		int32_t integer;
-		uint32_t unsignedInt;
+		uint32_t unsignedInteger;
 		float value;
 		float vector[4];
 		const char* string;
@@ -196,24 +269,25 @@ public:
 		float sunColor[3];				// 0x18
 		float diffuseColor[3];			// 0x24
 		bool diffuseColorHasBeenSet;	// 0x30
-		uint8_t padding_0x31[0x3];		// 0x31
+		uint8_t unknown_0x31[0x3];		// 0x31
 		float angles[3];				// 0x34
-		uint8_t padding_0x40[0x40];		// 0x40
+		uint8_t unknown_0x40[0x40];		// 0x40
 	};									// 0x80
 
 	union GfxTexture
 	{
-		LPDIRECT3DBASETEXTURE9 basemap;
-		LPDIRECT3DTEXTURE9 map;
-		LPDIRECT3DVOLUMETEXTURE9 volmap;
-		LPDIRECT3DCUBETEXTURE9 cubemap;
+		void* map;
+		//LPDIRECT3DBASETEXTURE9 basemap;
+		//LPDIRECT3DTEXTURE9 map;
+		//LPDIRECT3DVOLUMETEXTURE9 volmap;
+		//LPDIRECT3DCUBETEXTURE9 cubemap;
 	};
 
 	struct GfxImage
 	{
 		MapType mapType;				// 0x0
 		GfxTexture texture;				// 0x4
-		uint8_t padding_0x8[0x10];		// 0x8
+		uint8_t unknown_0x8[0x10];		// 0x8
 		uint16_t dimensions[3];			// 0x18
 		uint8_t channelCount;			// 0x1E
 		bool streaming;					// 0x1F
@@ -229,32 +303,32 @@ public:
 		float binormalSign;				// 0xC
 		uint8_t color[4];				// 0x10
 		float uv[2];					// 0x14
-		uint8_t padding_0x1C[0x8];		// 0x1C
+		uint8_t unknown_0x1C[0x8];		// 0x1C
 		PackedUnitVec normal;			// 0x24
 		PackedUnitVec tangent;			// 0x28
 	};									// 0x2C
 
 	struct water_t
 	{
-		uint8_t padding[0x20];			// 0x0
+		uint8_t unknown_0x0[0x20];		// 0x0
 		GfxImage* image;				// 0x20
 	};									// 0x24
 
 	struct MaterialWaterDef
 	{
-		uint8_t padding_0x0[0x40];		// 0x0
+		uint8_t unknown_0x0[0x40];		// 0x0
 		water_t* map;					// 0x40
 	};									// 0x44
 
-	union MaterialTextureDefInfo
+	union MaterialTextureDefInfo		
 	{
 		GfxImage* image;
 		MaterialWaterDef* water;
-	};
+	};									// 0x4
 
 	struct MaterialTextureDef
 	{
-		uint8_t padding_0x0[0x7];		// 0x0
+		uint8_t unknown_0x0[0x7];		// 0x0
 		SemanticName semantic;			// 0x7
 		MaterialTextureDefInfo info;	// 0x8
 	};									// 0xC
@@ -264,24 +338,24 @@ public:
 		const char* name;				// 0x0
 		uint8_t gameFlags;				// 0x4
 		uint8_t sortKey;				// 0x5
-		uint8_t padding_0x6[0xA];		// 0x6
+		uint8_t unknown_0x6[0xA];		// 0x6
 		uint32_t surfaceTypeBits;		// 0x10
-		uint8_t padding_0x14[0x26];		// 0x14
+		uint8_t unknown_0x14[0x26];		// 0x14
 		uint8_t textureCount;			// 0x3A
-		uint8_t padding_0x3B[0x9];		// 0x3B
+		uint8_t unknown_0x3B[0x9];		// 0x3B
 		MaterialTextureDef* textures;	// 0x44
-		uint8_t padding_0x48[0x8];		// 0x48
+		uint8_t unknown_0x48[0x8];		// 0x48
 	};									// 0x50
 
 	struct GfxSurface
 	{
-		uint8_t padding_0x0[0x4];		// 0x0
+		uint8_t unknown_0x0[0x4];		// 0x0
 		uint32_t firstVertex;			// 0x4
 		uint16_t vertexCount;			// 0x8
 		uint16_t triCount;				// 0xA
 		uint32_t baseIndex;				// 0xC
 		Material* material;				// 0x10
-		uint8_t padding_0x14[0x1C];		// 0x14
+		uint8_t unknown_0x14[0x1C];		// 0x14
 	};									// 0x30
 
 	struct GfxPackedVertex
@@ -291,7 +365,7 @@ public:
 		uint8_t color[4];				// 0x10
 		PackedTexCoords uv;				// 0x14
 		PackedUnitVec normal;			// 0x18
-		uint8_t padding[0x4];			// 0x1C
+		uint8_t unknown_0x1C[0x4];		// 0x1C
 	};									// 0x20
 
 	struct XSurface
@@ -300,12 +374,12 @@ public:
 		bool deformed;					// 0x1
 		uint16_t vertCount;				// 0x2
 		uint16_t triCount;				// 0x4
-		uint8_t padding_0x6[0x6];		// 0x6
+		uint8_t unknown_0x6[0x6];		// 0x6
 		uint16_t* triIndices;			// 0xC
 		uint16_t vertexWeightCounts[4];	// 0x10
 		uint16_t* vertexWeigths;		// 0x18
 		GfxPackedVertex* verts;			// 0x1C
-		uint8_t padding_0x20[0x18];		// 0x20
+		uint8_t unknown_0x20[0x18];		// 0x20
 	};									// 0x38
 
 	struct XModelLodInfo
@@ -313,16 +387,16 @@ public:
 		float distance;					// 0x0
 		uint16_t surfaceCount;			// 0x4
 		uint16_t firstSurface;			// 0x6
-		uint8_t padding_0x8[0x14];		// 0x8
+		uint8_t unknown_0x8[0x14];		// 0x8
 	};									// 0x1C
 
 	struct XModel
 	{
 		const char* name;				// 0x0
-		uint8_t boneCont;				// 0x4
+		uint8_t boneCount;				// 0x4
 		uint8_t rootBoneCount;			// 0x5
 		uint8_t surfaceCount;			// 0x6
-		uint8_t padding_0x7[0x1];		// 0x7
+		uint8_t unknown_0x7[0x1];		// 0x7
 		uint16_t* boneNames;			// 0x8
 		uint8_t* parentList;			// 0xC
 		uint16_t* quaternions;			// 0x10
@@ -332,39 +406,39 @@ public:
 		XSurface* surfaces;				// 0x20
 		Material** materials;			// 0x24
 		XModelLodInfo lodInfo[4];		// 0x28
-		uint8_t padding_0x80[0x44];		// 0x98
+		uint8_t unknown_0x80[0x44];		// 0x98
 	};									// 0xDC
 
 	struct GfxStaticModelDrawInst
 	{
-		uint8_t padding_0x0[0x4];		// 0x0
+		uint8_t unknown_0x0[0x4];		// 0x0
 		float origin[3];				// 0x4
 		float rotation[3][3];			// 0x10
 		float scale;					// 0x34
 		XModel* model;					// 0x38
-		uint8_t padding_0x3C[0x10];		// 0x3C
+		uint8_t unknown_0x3C[0x10];		// 0x3C
 	};									// 0x4C
 
 	struct GfxWorld
 	{
 		const char* name;				// 0x0
 		const char* baseName;			// 0x4
-		uint8_t padding_0x8[0x8];		// 0x8
+		uint8_t unknown_0x8[0x8];		// 0x8
 		uint32_t indexCount;			// 0x10
 		uint16_t* indices;				// 0x14
-		uint8_t padding_0x18[0x10];		// 0x18
+		uint8_t unknown_0x18[0x10];		// 0x18
 		GfxImage* skyImage;				// 0x28
-		uint8_t padding_0x2C[0x4];		// 0x2C
+		uint8_t unknown_0x2C[0x4];		// 0x2C
 		uint32_t vertexCount;			// 0x30
 		GfxWorldVertex* vertices;		// 0x34
-		uint8_t padding_0x38[0x50];		// 0x38
+		uint8_t unknown_0x38[0x50];		// 0x38
 		SunLightParseParams sunParams;	// 0x88
-		uint8_t padding_0x108[0x13C];	// 0x108
+		uint8_t unknown_0x108[0x13C];	// 0x108
 		uint32_t modelCount;			// 0x244
 		uint32_t surfaceCount;			// 0x248
-		uint8_t padding_0x250[0x48];	// 0x24C
+		uint8_t unknown_0x250[0x48];	// 0x24C
 		GfxSurface* surfaces;			// 0x294
-		uint8_t padding_0x298[0x4];		// 0x298
+		uint8_t unknown_0x298[0x4];		// 0x298
 		GfxStaticModelDrawInst* models; // 0x29C
 	};									// 0x300
 };

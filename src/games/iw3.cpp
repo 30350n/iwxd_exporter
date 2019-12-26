@@ -1,12 +1,32 @@
 #ifdef X86
 #include "../stdafx.hpp"
 #include "../memory.hpp"
+#include "../coddemo.hpp"
 #include "shared.hpp"
 #include "iw3.hpp"
 
 uintptr_t IW3::CG_DObjGetWorldBoneMatrix_Address;
 uintptr_t IW3::CG_DObjGetWorldTagMatrix_Address;
 uintptr_t IW3::CG_DObjGetWorldTagMatrix_PosOffset_Address;
+
+std::filesystem::path IW3::directory = "IW3D/recordings";
+std::filesystem::path IW3::textureDirectory = directory / "textures";
+
+bool IW3::isWritingFrame;
+
+std::ofstream IW3::output;
+
+uint8_t IW3::frameBufferPosition;
+std::array<coddemo::Frame, 16> IW3::frameBuffer;
+
+util::table<std::string> IW3::xmodelNameTable;
+util::table<coddemo::Material> IW3::materialTable;
+util::table<std::string> IW3::stringTable;
+
+uintptr_t IW3::CL_RunOncePerClientFrame_detour = 0;
+
+IW3::centity* IW3::cg_entities = nullptr;
+IW3::clientinfo_t* IW3::clientInfo = nullptr;
 
 bool IW3::init(HMODULE game_hModule)
 {
@@ -26,7 +46,9 @@ bool IW3::init(HMODULE game_hModule)
 		printf("0x%X\n", *pattern.first);
 	}
 
-	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15C;
+	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15C;	
+
+	std::filesystem::create_directories(textureDirectory);
 
 	return true;
 }
@@ -34,6 +56,52 @@ bool IW3::init(HMODULE game_hModule)
 void IW3::cleanup()
 {
 
+}
+
+void IW3::record_start()
+{
+	coddemo::record_start<IW3>(directory);
+}
+
+void IW3::record_stop()
+{
+	coddemo::record_stop<IW3>();
+}
+
+__declspec(naked) void IW3::hkCL_RunOncePerClientFrame()
+{
+	__asm pushad
+
+	coddemo::record_frame<IW3>();
+
+	__asm popad
+	__asm mov eax, coddemo::frameTime
+	__asm jmp CL_RunOncePerClientFrame_detour
+}
+
+float IW3::getCameraFov()
+{
+	return 0.0f;
+}
+
+Vector3 IW3::getCameraPosition()
+{
+	return Vector3();
+}
+
+Vector3 IW3::getCameraRotation()
+{
+	return Vector3();
+}
+
+IW3::DObj* IW3::Com_GetClientDObj(uint32_t entityID)
+{
+	return nullptr;
+}
+
+std::string IW3::SL_ConvertToString(uint16_t)
+{
+	return std::string();
 }
 
 IW3::DObjAnimMat* IW3::CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint16_t boneIndex)

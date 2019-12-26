@@ -8,21 +8,21 @@ frames
 {
 	uint8 isValid; // 1 for valid frames, 0 for the last frame
 
-    // camera
+	// camera
 
-    float fov;
+	float fov;
 	float pos[3];
 	float rot[3];
 	
 	// entities
 
-    uint16 entityCount
-    {
-        uint32 nameIndex;
-        uint8 type;
+	uint16 entityCount
+	{
+		uint32 nameIndex;
+		uint8 type;
 
-        float pos[3];
-        float rot[3];
+		float pos[3];
+		float rot[3];
 
 		uint8 modelCount
 		models
@@ -37,14 +37,14 @@ frames
 				float rot[3];
 			}
 			
-			uint32 attachmentCount;
-            attachments
-            {
-                uint32 attachmentModelIndex;
-                uint32 attachmentBoneNameIndex;
-            }
+			uint8 attachmentCount;
+			attachments
+			{
+				uint32 attachmentModelIndex;
+				uint32 attachmentBoneNameIndex;
+			}
 		}
-    }
+	}
 }
 
 uint32 xmodelCount;

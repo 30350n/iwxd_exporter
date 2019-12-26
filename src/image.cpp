@@ -1,6 +1,7 @@
 #include "stdafx.hpp"
 #include "image.hpp"
 
+/*
 namespace Image
 {
 #ifdef X86
@@ -552,6 +553,7 @@ namespace Image
 				fprintf(stderr, "Warning: Failed to export texture: \"%s%s\"\nD3DXError: %s, Description: %s\n", texture->name.c_str(), IMAGE_FORMAT_STRING, DXGetErrorString(hres), DXGetErrorDescription(hres));
 
 			surface->Release();
-		}*/
+		}*
 	}
 }
+*/

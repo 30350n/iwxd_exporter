@@ -1,6 +1,6 @@
 #include "stdafx.hpp"
 #include "image.hpp"
-#include "codmap.hpp"
+//#include "codmap.hpp"
 
 namespace Codmap
 {
@@ -68,8 +68,8 @@ namespace Codmap
 
 		// create file
 
-		util::createDirectoryRec(mapFolder);
-		util::createDirectoryRec(textureFolder);
+		//util::createDirectoryRec(mapFolder);
+		//util::createDirectoryRec(textureFolder);
 
 		std::string filename = mapFolder + world.name + ".iw3map";
 
@@ -164,12 +164,12 @@ namespace Codmap
 
 		typedef void(*exportImage_t)(const std::string& filepath, const Codmap::Texture* texture);
 
-		exportImage_t exportImage;
+		/*exportImage_t exportImage;
 		exportImage_t exportNormalmap;
 		exportImage_t exportCubeMap;
-		exportImage_t exportCubeMapEqui;
+		exportImage_t exportCubeMapEqui;*/
 
-#ifdef X86
+#ifdef UNDEFINED //X86
 		if (world.game == IW3 || world.game == IW4 || world.game == IW5)
 		{
 			exportImage = Image::D3D9::exportImage;
@@ -185,7 +185,7 @@ namespace Codmap
 			//exportCubeMap = Image::D3D11::exportCubeMap;
 			//exportCubeMapEqui = Image::D3D11::exportCubeMapEqui;
 		}
-#else
+//#else
 		exportImage = Image::D3D11::exportImage;
 		exportNormalmap = Image::D3D11::exportNormalmap;
 #endif
@@ -206,16 +206,16 @@ namespace Codmap
 					}
 					else
 					{
-						exportImage(textureFolder, texture);
+						//exportImage(textureFolder, texture);
 					}
 					break;
 				
 				case TEXTURE_NORMAL:
-					exportNormalmap(textureFolder, texture);
+					//exportNormalmap(textureFolder, texture);
 					break;
 				
 				case TEXTURE_WATER:
-					exportImage(textureFolder, texture);
+					//exportImage(textureFolder, texture);
 					break;
 			}
 		}

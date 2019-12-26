@@ -66,10 +66,11 @@ namespace Codmap
 
 	union D3DTexture
 	{
-		LPDIRECT3DTEXTURE9 d3d9map;
-		LPDIRECT3DBASETEXTURE9 d3d9basemap;
-		LPDIRECT3DCUBETEXTURE9 d3d9cubemap;
-		ID3D11Texture2D* d3d11map;
+		void* map;
+		//LPDIRECT3DTEXTURE9 d3d9map;
+		//LPDIRECT3DBASETEXTURE9 d3d9basemap;
+		//LPDIRECT3DCUBETEXTURE9 d3d9cubemap;
+		//ID3D11Texture2D* d3d11map;
 	};
 
 	struct Texture

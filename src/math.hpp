@@ -24,6 +24,8 @@ namespace math
 		float operator[](unsigned int index) const;
 		float& operator[](unsigned int index);
 		friend Vector3 operator+(const Vector3& lhs, const Vector3& rhs);
+
+		void write(std::ofstream& file);
 	};
 
 	struct Vector4

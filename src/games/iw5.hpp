@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef X86
+#ifdef UNDEFINED //X86
 namespace IW5
 {
 	extern void main();

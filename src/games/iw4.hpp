@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef X86
+#ifdef UNDEFINED //X86
 namespace IW4
 {
 	extern void main();
@@ -107,10 +107,10 @@ namespace IW4
 
 	union GfxTexture
 	{
-		LPDIRECT3DBASETEXTURE9 basemap;
-		LPDIRECT3DTEXTURE9 map;
-		LPDIRECT3DVOLUMETEXTURE9 volmap;
-		LPDIRECT3DCUBETEXTURE9 cubemap;
+		//LPDIRECT3DBASETEXTURE9 basemap;
+		//LPDIRECT3DTEXTURE9 map;
+		//LPDIRECT3DVOLUMETEXTURE9 volmap;
+		//LPDIRECT3DCUBETEXTURE9 cubemap;
 	};
 
 	enum MapType : std::uint8_t
@@ -355,5 +355,4 @@ namespace IW4
 		dvar_maxmin_t max; //68:72 woooo
 	} dvar_t;
 }
-
 #endif;

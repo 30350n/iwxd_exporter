@@ -1,5 +1,6 @@
 #include <cstring>
 #include <cmath>
+#include <fstream>
 #include "math.hpp"
 
 
@@ -55,6 +56,11 @@ namespace math
 		result[2] = lhs[2] + rhs[2];
 
 		return result;
+	}
+
+	void Vector3::write(std::ofstream& file)
+	{
+		file.write(reinterpret_cast<char*>(&this->data), sizeof(this->data));
 	}
 
 	Vector4::Vector4(const float vec[4])
