@@ -1,9 +1,11 @@
 #include "stdafx.hpp"
 #include "memory.hpp"
 
-bool memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns)
+void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns)
 {
-	size_t size = patterns.size();
+	MessageBox(0, "", "", 1);
+
+	const size_t size = patterns.size();
 
 	std::vector<std::vector<patternByte>> bytePatterns;
 	bytePatterns.resize(size);
@@ -34,47 +36,61 @@ bool memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 	uintptr_t codeBase = ntHeaders->OptionalHeader.ImageBase + ntHeaders->OptionalHeader.BaseOfCode;
 	uintptr_t codeSize = ntHeaders->OptionalHeader.SizeOfCode;
 
-	std::vector<size_t> counts;
-	counts.resize(size);
-
-	for (uintptr_t offset = 0; offset < codeSize; offset++)
+	size_t correctGuesses = size;
+	i = 0;
+	for (auto pattern : patterns)
 	{
-		size_t i = 0;
-		for (auto pattern : patterns)
+		auto& bytePattern = bytePatterns[i];
+		*pattern.first = pattern.second.guess;
+
+		for (uintptr_t offset = 0; offset < bytePattern.size(); offset++)
 		{
-			uintptr_t& count = counts[i];
-			std::vector<patternByte>& bytePattern = bytePatterns[i];
+			uint8_t value = *(uint8_t*)(pattern.second.guess - pattern.second.offset + offset);
 
-			if (count < bytePattern.size())
+			if (bytePattern[offset].value != value && !bytePattern[offset].ignore)
 			{
-				if (bytePattern[count].ignore || bytePattern[count].value == *(uint8_t*)(codeBase + offset))
-				{
-					count++;
+				*pattern.first = -1;
+				correctGuesses--;
+				break;
+			}
+		}
 
-					if (count == bytePattern.size())
+		i++;
+	}
+
+	if (correctGuesses != size)
+	{
+		std::vector<size_t> counts;
+		counts.resize(size);
+		for (uintptr_t offset = 0; offset < codeSize; offset++)
+		{
+			i = 0;
+			for (auto pattern : patterns)
+			{
+				uintptr_t& count = counts[i];
+				auto& bytePattern = bytePatterns[i];
+
+				if (count < bytePattern.size() && *pattern.first == -1)
+				{
+					if (bytePattern[count].ignore || bytePattern[count].value == *(uint8_t*)(codeBase + offset))
 					{
-						*pattern.first = codeBase + offset - count + pattern.second.offset;
+						if (count == bytePattern.size() - 1)
+						{
+							*pattern.first = codeBase + offset - count + pattern.second.offset;
+						}
+
+						count++;
+					}
+					else
+					{
+						count = 0;
 					}
 				}
-				else
-				{
-					count = 0;
-				}
+
+				i++;
 			}
-
-			i++;
 		}
 	}
-
-	for (size_t i = 0; i < size; i++)
-	{
-		if (counts[i] < bytePatterns[i].size())
-		{
-			return false;
-		}
-	}
-
-	return true;
 }
 
 void memory::writeJump(void* from, uintptr_t size, void* to)

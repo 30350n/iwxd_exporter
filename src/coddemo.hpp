@@ -95,10 +95,39 @@ namespace coddemo
 	};
 
 	template<typename COD>
-	void record_start(std::filesystem::path directory)
+	std::string getDemoName()
 	{
+		std::string result = std::string((char*)COD::demoName_Address);
+
+		for (size_t i = 0; i < result.size(); i++)
+		{
+			if (!isalnum(result[i]))
+			{
+				result[i] = '_';
+			}
+		}
+
+		return result;
+	}
+
+	template<typename COD>
+	bool record_start(std::filesystem::path directory)
+	{
+		std::string demoName = getDemoName<COD>();
+		if (demoName == "")
+		{
+			printf("Failed to start recording: Load a demo first!\n");
+			return false;
+		}
+
+		if (isRecording)
+		{
+			printf("Failed to start recording: Already recording!\n");
+			return false;
+		}
+
 		uint64_t timeStamp = std::time(nullptr);
-		std::filesystem::path path = directory / util::va("%X", timeStamp);
+		std::filesystem::path path = directory / util::va("%s_%X.%s", demoName.c_str(), timeStamp, COD::extension_demo.c_str());
 
 		COD::output = std::ofstream(path, std::ios::binary);
 
@@ -112,6 +141,8 @@ namespace coddemo
 		util::write<uint8_t>(COD::output, COD::gameID);
 
 		isRecording = true;
+
+		return true;
 	}
 
 	template<typename COD>
@@ -172,44 +203,38 @@ namespace coddemo
 
 				switch (centity->type)
 				{
-				case COD::EntityType::ENTTYPE_PLAYER:
-					entity.nameIndex = COD::stringTable.insert(COD::clientInfo[centity->clientNum].name);
-					entity.type = EntityType::Player;
-					break;
+					case COD::EntityType::ENTTYPE_PLAYER:
+						entity.nameIndex = COD::stringTable.insert(COD::clientInfo[centity->clientNum].name);
+						entity.type = EntityType::Player;
+						break;
 
-				case COD::EntityType::ENTTYPE_CORPSE:
-					entity.nameIndex = COD::stringTable.insert(util::va("corpse_%04i", entityID));
-					entity.type = EntityType::Corpse;
-					break;
+					case COD::EntityType::ENTTYPE_CORPSE:
+						entity.nameIndex = COD::stringTable.insert(util::va("corpse_%04i", entityID));
+						entity.type = EntityType::Corpse;
+						break;
 
-				case COD::EntityType::ENTTYPE_WEAPON:
-					entity.nameIndex = COD::stringTable.insert(util::va("weapon_%04i", entityID));
-					entity.type = EntityType::Weapon;
-					break;
+					case COD::EntityType::ENTTYPE_WEAPON:
+						entity.nameIndex = COD::stringTable.insert(util::va("weapon_%04i", entityID));
+						entity.type = EntityType::Weapon;
+						break;
 
-				case COD::EntityType::ENTTYPE_PROJECTILE:
-					entity.nameIndex = COD::stringTable.insert(util::va("projectile_%04i", entityID));
-					entity.type = EntityType::Projectile;
-					break;
+					case COD::EntityType::ENTTYPE_PROJECTILE:
+						entity.nameIndex = COD::stringTable.insert(util::va("projectile_%04i", entityID));
+						entity.type = EntityType::Projectile;
+						break;
 
-				case COD::EntityType::ENTTYPE_PROP:
-					entity.nameIndex = COD::stringTable.insert(util::va("prop_%04i", entityID));
-					entity.type = EntityType::Prop;
-					break;
+					case COD::EntityType::ENTTYPE_PROP:
+						entity.nameIndex = COD::stringTable.insert(util::va("prop_%04i", entityID));
+						entity.type = EntityType::Prop;
+						break;
 
-				default:
-					printf("unknown entity type %i", centity->type);
-					continue;
+					default:
+						printf("unknown entity type %i", centity->type);
+						continue;
 				}
 
-				entity.pos[0] = centity->lerpOrigin[0];
-				entity.pos[1] = centity->lerpOrigin[1];
-				entity.pos[2] = centity->lerpOrigin[2];
-
-				Vector3 rotation = Vector3::degrees(centity->lerpAngles);
-				entity.rot[0] = rotation[0];
-				entity.rot[1] = rotation[2];
-				entity.rot[2] = rotation[1];
+				entity.pos = centity->lerpOrigin;
+				entity.rot = Vector3::degrees(centity->lerpAngles);
 
 				for (decltype(dobj->modelCount) i = 0; i < dobj->modelCount; i++)
 				{
@@ -231,14 +256,13 @@ namespace coddemo
 						COD::CG_DObjGetWorldBoneMatrix(centity, dobj, j, position, rotation);
 						Matrix4x4 boneWorldMatrix = util::MatrixFromCodData(position, rotation);
 
-						Vector3 euler = util::quaternionToEulerXModelBone(xmodel->baseMats[j].rot);
-						Matrix4x4 boneRestMatrix = Matrix3x3::fromEuler(euler).transposed().to4x4();
-						boneRestMatrix.setTranslation(xmodel->baseMats[j].pos);
+						Matrix3x3 restRotation = Matrix3x3::fromEuler(util::quaternionToEulerXModelBone(xmodel->baseMats[j].rot));
+						Matrix4x4 boneRestMatrix = util::MatrixFromCodData(xmodel->baseMats[j].pos, restRotation);
 
 						Matrix4x4 bonePoseMatrix;
 						if (j >= xmodel->rootBoneCount)
 						{
-							int parentBone = j - xmodel->parentList[j - xmodel->rootBoneCount];
+							int32_t parentBone = j - xmodel->parentList[j - xmodel->rootBoneCount];
 
 							Vector3 parentPosition;
 							Matrix3x3 parentRotation;
@@ -256,18 +280,8 @@ namespace coddemo
 							bonePoseMatrix = util::WorldToPose(objWorldMatrix, boneWorldMatrix, boneRestMatrix);
 						}
 
-						Vector3 pos;
-						Vector3 rot;
-						bonePoseMatrix.deconstruct(pos, rot);
-
-						bone.pos[0] = pos[0];
-						bone.pos[1] = pos[1];
-						bone.pos[2] = pos[2];
-
-						bone.rot[0] = rot[0];
-						bone.rot[1] = rot[1];
-						bone.rot[2] = rot[2];
-
+						bonePoseMatrix.deconstruct(bone.pos, bone.rot);
+						
 						model.bones.push_back(bone);
 					}
 
@@ -298,7 +312,6 @@ namespace coddemo
 				}
 
 				COD::isWritingFrame = false;
-
 				COD::frameBufferPosition = 0;
 			}
 

@@ -4,6 +4,7 @@ namespace memory
 {
 	struct pattern_t
 	{
+		uintptr_t guess;
 		std::string patternString;
 		uintptr_t offset;
 	};
@@ -19,7 +20,7 @@ namespace memory
 	constexpr uint8_t nop_opcode = 0x90;
 
 	void writeJump(void* from, uintptr_t size, void* to);
-	extern bool findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns);
+	extern void findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns);
 	extern void* detourFunction(void* function, uintptr_t size, void* hook);
 	extern void restoreFunction(void* function, uintptr_t size, void* hook);
 }

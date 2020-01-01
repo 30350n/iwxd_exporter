@@ -9,12 +9,23 @@ struct IW3
 
 	// initilization, cleanup, recording
 
+	static uintptr_t Dvar_FindVar_Address1;
+	static uintptr_t Dvar_FindVar_Address2;
 	static uintptr_t CG_DObjGetWorldBoneMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_PosOffset_Address;
+	static uintptr_t demoName_Address;
+	static uintptr_t SL_ConvertToString_Address;
+	static uintptr_t clientDObjMap_Address;
+	static uintptr_t dobjBuf_Address;
+	static uintptr_t refdef_Address;
+	static uintptr_t CL_RunOncePerClientFrame_Address;
+	static uintptr_t CG_CalcFov_Address;
 
 	static std::filesystem::path directory;
 	static std::filesystem::path textureDirectory;
+	static std::string extension_demo;
+	static std::string extension_map;
 
 	static bool isWritingFrame;
 
@@ -30,17 +41,20 @@ struct IW3
 	static bool init(HMODULE game_hModule);
 	static void cleanup();
 
-	static void record_start();
+	static bool record_start();
 	static void record_stop();
 	
-	static uintptr_t CL_RunOncePerClientFrame_detour;
-	void hkCL_RunOncePerClientFrame();
+	static void* CL_RunOncePerClientFrame_detour;
+	static void hkCL_RunOncePerClientFrame();
+	static void* CG_CalcFov_detour;
+	static void hkCG_CalcFov(float fov);
 
 	// main template requirements
 
 	struct DObj;
 	struct centity;
 	struct clientinfo_t;
+	struct dvar_t;
 	struct XModel;
 
 	enum EntityType
@@ -56,12 +70,14 @@ struct IW3
 	static centity* cg_entities;
 	static clientinfo_t* clientInfo;
 
-	static float currentFov;
+	static float cameraFov;
 	static float getCameraFov();
 	static Vector3 getCameraPosition();
 	static Vector3 getCameraRotation();
+
 	static DObj* Com_GetClientDObj(uint32_t entityID);
 	static std::string SL_ConvertToString(uint16_t);
+	static std::function<dvar_t* (std::string name)> Dvar_FindVar;
 	static void CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint16_t boneIndex, Vector3& position, Matrix3x3& rotation);
 
 	// game structs, functions
@@ -71,8 +87,8 @@ struct IW3
 	
 	struct CEntPlayerInfo
 	{
-		DObjAnimMat* animMat; // ??
-		// ??
+		DObjAnimMat* animMat;			// 0x0
+		// ...
 	};
 
 	struct centity
@@ -118,6 +134,17 @@ struct IW3
 		uint8_t unknown[0x110];			// 0x3BC
 	};									// 0x4CC
 
+	struct refdef_t
+	{
+		int32_t windowPosition[2];		// 0x0
+		uint32_t windowSize[2];			// 0x8
+		float tanHalfFovX;				// 0x10
+		float tanHalfFovY;				// 0x14
+		float position[3];				// 0x18
+		float viewmatrix[3][3];			// 0x1C
+		// ...
+	};
+
 	struct DObjAnimMat
 	{
 		float rot[4];					// 0x0
@@ -135,7 +162,7 @@ struct IW3
 		XModel** models;				// 0x60
 	};									// 0x64
 
-	// map stuff
+	// map structs
 
 	enum XAssetType
 	{
@@ -176,21 +203,21 @@ struct IW3
 
 	struct DvarStringLimits
 	{
-		int32_t stringCount;
-		const char** strings;
-	};
+		int32_t stringCount;			// 0x0
+		const char** strings;			// 0x4
+	};									// 0x8
 
 	struct DvarIntegerLimits
 	{
-		int32_t min;
-		int32_t max;
-	};
+		int32_t min;					// 0x0
+		int32_t max;					// 0x4
+	};									// 0x8
 
 	struct DvarFloatLimits
 	{
-		float min;
-		float max;
-	};
+		float min;						// 0x0
+		float max;						// 0x4
+	};									// 0x8
 
 	union DvarLimits
 	{
@@ -198,13 +225,13 @@ struct IW3
 		DvarIntegerLimits integer;
 		DvarFloatLimits value;
 		DvarFloatLimits vector;
-	};
+	};									// 0x8
 
 	struct DvarValueStringBuf
 	{
-		const char* unknown;
-		char string[12];
-	};
+		const char* unknown;			// 0x0
+		char string[0xC];				// 0x4
+	};									// 0x10
 
 	union DvarValue
 	{
@@ -216,22 +243,22 @@ struct IW3
 		const char* string;
 		DvarValueStringBuf stringBuf;
 		uint8_t color[4];
-	};
+	};									// 0x10
 
-	struct dvar_s
+	struct dvar_t
 	{
-		char* name;
-		const char* description;
-		uint16_t flags;
-		uint8_t type;
-		bool modified;
-		DvarValue current;
-		DvarValue latched;
-		DvarValue reset;
-		DvarLimits domain;
-		dvar_s* next;
-		dvar_s* hashNext;
-	};
+		char* name;						// 0x0
+		const char* description;		// 0x4
+		uint16_t flags;					// 0x8
+		uint8_t type;					// 0xA
+		bool modified;					// 0xB
+		DvarValue current;				// 0xC
+		DvarValue latched;				// 0x1C
+		DvarValue reset;				// 0x2C
+		DvarLimits domain;				// 0x3C
+		dvar_t* next;					// 0x44
+		dvar_t* hashNext;				// 0x48
+	};									// 0x4C
 
 	enum MapType
 	{

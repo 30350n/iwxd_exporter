@@ -5,48 +5,101 @@
 #include "shared.hpp"
 #include "iw3.hpp"
 
+uintptr_t IW3::Dvar_FindVar_Address1;
+uintptr_t IW3::Dvar_FindVar_Address2;
 uintptr_t IW3::CG_DObjGetWorldBoneMatrix_Address;
 uintptr_t IW3::CG_DObjGetWorldTagMatrix_Address;
 uintptr_t IW3::CG_DObjGetWorldTagMatrix_PosOffset_Address;
+uintptr_t IW3::demoName_Address;
+uintptr_t IW3::SL_ConvertToString_Address;
+uintptr_t IW3::clientDObjMap_Address;
+uintptr_t IW3::dobjBuf_Address;
+uintptr_t IW3::refdef_Address;
+uintptr_t IW3::CL_RunOncePerClientFrame_Address;
+uintptr_t IW3::CG_CalcFov_Address;
 
 std::filesystem::path IW3::directory = "IW3D/recordings";
 std::filesystem::path IW3::textureDirectory = directory / "textures";
+std::string IW3::extension_demo = "iw3d";
+std::string IW3::extension_map = "iw3m";
 
-bool IW3::isWritingFrame;
+bool IW3::isWritingFrame = false;
 
 std::ofstream IW3::output;
 
-uint8_t IW3::frameBufferPosition;
+uint8_t IW3::frameBufferPosition = 0;
 std::array<coddemo::Frame, 16> IW3::frameBuffer;
 
 util::table<std::string> IW3::xmodelNameTable;
 util::table<coddemo::Material> IW3::materialTable;
 util::table<std::string> IW3::stringTable;
 
-uintptr_t IW3::CL_RunOncePerClientFrame_detour = 0;
-
 IW3::centity* IW3::cg_entities = nullptr;
 IW3::clientinfo_t* IW3::clientInfo = nullptr;
+
+void mov_edi(void* var);
 
 bool IW3::init(HMODULE game_hModule)
 {
 	std::map<uintptr_t*, memory::pattern_t> patternMap =
 	{
-		{ &CG_DObjGetWorldBoneMatrix_Address, { "83 EC 14 53 8B 1D ?? ?? ?? ?? 55", 0 } },
-		{ &CG_DObjGetWorldTagMatrix_Address, { "83 EC 34 53 8B 5C 24 40 55 8B 6C 24 48", 0 } },
-	};
+		{ &Dvar_FindVar_Address1, { 0x56B5D0, "56 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 19 8B 35 ?? ?? ?? ?? EB 03 8D 49 00 6A 00 FF D6 8B 0D ?? ?? ?? ?? 85 C9 75 F2 8B C7", 0 } },
+		//{ &Dvar_FindVar_Address2, { 0x0, "56 57 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 18", 0 } },
+		{ &CG_DObjGetWorldBoneMatrix_Address, { 0x4352E0, "83 EC 14 53 8B 1D ?? ?? ?? ?? 55", 0 } },
+		{ &CG_DObjGetWorldTagMatrix_Address, { 0x434070, "83 EC 34 53 8B 5C 24 40 55 8B 6C 24 48", 0 } },
+		{ &demoName_Address, { 0x468AE2, "68 ?? ?? ?? ?? 89 2D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 44 24 58", 1 } },
+		{ &SL_ConvertToString_Address, { 0x47DAFC, "8B 15 ?? ?? ?? ?? 8D 0C 40 84 5C 8A 02", 2 } },
+		{ &clientDObjMap_Address, { 0x4024C2, "0F B7 04 45 ?? ?? ?? ?? 66 85 C0 74 0E 0F BF F8 6B FF 64", 4 } },
+		{ &dobjBuf_Address, { 0x4024D3, "81 C7 ?? ?? ?? ?? 75 05", 2 } },
+		{ &refdef_Address, { 0x452A84, "BE ?? ?? ?? ?? D9 1C 24 E8 ?? ?? ?? ?? 8D 44 24 18", 1 } },
+		{ &CL_RunOncePerClientFrame_Address, { 0x46C8D0, "56 B9 ?? ?? ?? ?? 8B F0", 0 } },
+		{ &CG_CalcFov_Address, { 0x450510, "55 8B EC 83 E4 F8 83 EC 08 D9 45 08 DC 0D", 0 } },
+	};	
 
-	if (!memory::findPatterns(game_hModule, patternMap))
+	memory::findPatterns(game_hModule, patternMap);
+
+	MessageBox(0, "", "", 1);
+
+	if (Dvar_FindVar_Address1 != -1)
 	{
-		return false;
+		IW3::Dvar_FindVar = [&](std::string name)
+		{
+			typedef IW3::dvar_t* (__cdecl* Dvar_FindVar_t)();
+			Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)IW3::Dvar_FindVar_Address1;
+
+			mov_edi((void*)name.c_str());
+			return Dvar_FindVar_Internal();
+		};
+
+		Dvar_FindVar_Address2 = 0;
+	}
+	else if (Dvar_FindVar_Address2 != -1)
+	{
+		IW3::Dvar_FindVar = [&](std::string name)
+		{
+			typedef IW3::dvar_t* (__cdecl* Dvar_FindVar_t)(const char* name);
+			Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)IW3::Dvar_FindVar_Address2;
+
+			return Dvar_FindVar_Internal(name.c_str());
+		};
+
+		Dvar_FindVar_Address1 = 0;
 	}
 
 	for (auto pattern : patternMap)
 	{
 		printf("0x%X\n", *pattern.first);
+
+		if (*pattern.first == -1)
+		{
+			return false;
+		}
 	}
 
-	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15C;	
+	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15C;
+
+	CL_RunOncePerClientFrame_detour = memory::detourFunction((void*)CL_RunOncePerClientFrame_Address, 6, hkCL_RunOncePerClientFrame);
+	CG_CalcFov_detour = memory::detourFunction((void*)CG_CalcFov_Address, 6, hkCG_CalcFov);
 
 	std::filesystem::create_directories(textureDirectory);
 
@@ -55,12 +108,13 @@ bool IW3::init(HMODULE game_hModule)
 
 void IW3::cleanup()
 {
-
+	memory::restoreFunction((void*)CL_RunOncePerClientFrame_Address, 6, CL_RunOncePerClientFrame_detour);
+	memory::restoreFunction((void*)CG_CalcFov_Address, 6, CG_CalcFov_detour);
 }
 
-void IW3::record_start()
+bool IW3::record_start()
 {
-	coddemo::record_start<IW3>(directory);
+	return coddemo::record_start<IW3>(directory);
 }
 
 void IW3::record_stop()
@@ -68,6 +122,7 @@ void IW3::record_stop()
 	coddemo::record_stop<IW3>();
 }
 
+void* IW3::CL_RunOncePerClientFrame_detour = 0;
 __declspec(naked) void IW3::hkCL_RunOncePerClientFrame()
 {
 	__asm pushad
@@ -79,29 +134,55 @@ __declspec(naked) void IW3::hkCL_RunOncePerClientFrame()
 	__asm jmp CL_RunOncePerClientFrame_detour
 }
 
+void* IW3::CG_CalcFov_detour = 0;
+void IW3::hkCG_CalcFov(float fov)
+{
+	typedef void (*CG_CalcFov_t)(float fov);
+	CG_CalcFov_t CG_CalcFov = (CG_CalcFov_t)CG_CalcFov_detour;
+	cameraFov = fov;
+	return CG_CalcFov(fov);
+}
+
+float IW3::cameraFov;
 float IW3::getCameraFov()
 {
-	return 0.0f;
+	return cameraFov;
 }
 
 Vector3 IW3::getCameraPosition()
 {
-	return Vector3();
+	return ((refdef_t*)refdef_Address)->position;
 }
 
 Vector3 IW3::getCameraRotation()
 {
-	return Vector3();
+	return util::cameraMatrixToEuler(((refdef_t*)refdef_Address)->viewmatrix);
 }
 
 IW3::DObj* IW3::Com_GetClientDObj(uint32_t entityID)
 {
-	return nullptr;
+	uint16_t dobjID = ((uint16_t*)clientDObjMap_Address)[entityID];
+	return &((DObj*)dobjBuf_Address)[dobjID];
 }
 
-std::string IW3::SL_ConvertToString(uint16_t)
+std::string IW3::SL_ConvertToString(uint16_t index)
 {
-	return std::string();
+	if (index)
+	{
+		return (char*)((*(uintptr_t*)SL_ConvertToString_Address) + 0xC * index + 0x4);
+	}
+
+	return "";
+}
+
+//typedef void* (__cdecl* DB_FindXAssetHeader_t)(XAssetType type, const char* name);
+//DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x489570;
+
+std::function<IW3::dvar_t * (std::string name)> IW3::Dvar_FindVar;
+
+__declspec(naked) void mov_edi(void* var)
+{
+	__asm mov edi, var
 }
 
 IW3::DObjAnimMat* IW3::CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint16_t boneIndex)
@@ -166,18 +247,6 @@ const std::map<MapType, Codmap::MapType> mapTypeToMapType =
 };
 
 void load(GfxWorld* gfxWorld, Codmap::World* outWorld);
-
-typedef void* (__cdecl* DB_FindXAssetHeader_t)(XAssetType type, const char* name);
-DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x489570;
-
-dvar_s* Dvar_FindVar(const char* dvar)
-{
-	typedef dvar_s* (__cdecl* Dvar_FindVar_t)();
-	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)0x56B5D0;
-
-	__asm mov edi, dvar
-	return Dvar_FindVar_Internal();
-}
 
 void main()
 {

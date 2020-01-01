@@ -18,13 +18,8 @@ namespace util
 	Matrix4x4 MatrixFromCodData(const Vector3& pos, const Matrix3x3& matrix)
 	{
 		Matrix4x4 result;
-
 		result = matrix.transposed().to4x4();
-
-		result.data[0][3] = pos.data[0];
-		result.data[1][3] = pos.data[1];
-		result.data[2][3] = pos.data[2];
-
+		result.setTranslation(pos);
 		return result;
 	}
 
@@ -42,18 +37,22 @@ namespace util
 		return bonePoseMatrix;
 	}
 
-	void cameraMatrixToEuler(const float matrix[3][3], float euler[3])
+	Vector3 cameraMatrixToEuler(const Matrix3x3& matrix)
 	{
+		Vector3 euler;
 		euler[0] = -atan2(-matrix[0][2], hypotf(matrix[1][2], matrix[2][2]));
 		euler[1] = atan2(matrix[1][2], matrix[2][2]);
-		euler[2] = atan2(matrix[0][0], -matrix[0][1]);
+		euler[2] = atan2(matrix[0][0], -matrix[0][1]) + PI;
+		return euler;
 	}
 
-	void matrixToEuler(const float matrix[3][3], float euler[3])
+	Vector3 matrixToEuler(const Matrix3x3& matrix)
 	{
+		Vector3 euler;
 		euler[0] = atan2(matrix[1][2], matrix[2][2]);
 		euler[1] = atan2(-matrix[0][2], hypotf(matrix[1][2], matrix[2][2]));
 		euler[2] = atan2(matrix[0][1], matrix[0][0]);
+		return euler;
 	}
 
 	Vector3 quaternionToEulerXModelBone(const Vector4& quaternion) // https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles
