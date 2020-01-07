@@ -19,7 +19,7 @@ frames
 	uint16 entityCount
 	{
 		uint32 nameIndex;
-		uint8 type;
+		uint8 type; // POV, PLAYER, CORPSE, WEAPON, PROJECTILE, PROP
 
 		float pos[3];
 		float rot[3];
@@ -102,7 +102,7 @@ materials
 	textures
 	{
 		uint32 nameIndex;
-		uint8 textureType;
+		uint8 textureType; // UNKNOWN, COLOR, NORMAL, SPECULAR, WATER, HEIGHT, OCCLUSION,
 	}
 }
 

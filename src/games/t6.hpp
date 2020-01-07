@@ -303,7 +303,7 @@ namespace T6
 		uint16_t firstVertex;				// 0x8
 		uint16_t* triIndices;				// 0x1C
 		uint16_t vertexWeightCounts[4];		// 0x20
-		uint16_t* vertexWeigths;			// 0x28
+		uint16_t* vertexWeights;			// 0x28
 		uint8_t* padding_0x2C[0x4];			// 0x2C
 		GfxPackedVertex* verts;				// 0x30
 		uint8_t* padding_0x34[0x24];		// 0x34

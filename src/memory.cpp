@@ -3,8 +3,6 @@
 
 void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns)
 {
-	MessageBox(0, "", "", 1);
-
 	const size_t size = patterns.size();
 
 	std::vector<std::vector<patternByte>> bytePatterns;
@@ -36,7 +34,7 @@ void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 	uintptr_t codeBase = ntHeaders->OptionalHeader.ImageBase + ntHeaders->OptionalHeader.BaseOfCode;
 	uintptr_t codeSize = ntHeaders->OptionalHeader.SizeOfCode;
 
-	size_t correctGuesses = size;
+	size_t found = size;
 	i = 0;
 	for (auto pattern : patterns)
 	{
@@ -45,12 +43,10 @@ void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 
 		for (uintptr_t offset = 0; offset < bytePattern.size(); offset++)
 		{
-			uint8_t value = *(uint8_t*)(pattern.second.guess - pattern.second.offset + offset);
-
-			if (bytePattern[offset].value != value && !bytePattern[offset].ignore)
+			if (bytePattern[offset].value != *(uint8_t*)(pattern.second.guess - pattern.second.offset + offset) && !bytePattern[offset].ignore)
 			{
 				*pattern.first = -1;
-				correctGuesses--;
+				found--;
 				break;
 			}
 		}
@@ -58,7 +54,7 @@ void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 		i++;
 	}
 
-	if (correctGuesses != size)
+	if (found != size)
 	{
 		std::vector<size_t> counts;
 		counts.resize(size);
@@ -70,13 +66,16 @@ void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 				uintptr_t& count = counts[i];
 				auto& bytePattern = bytePatterns[i];
 
-				if (count < bytePattern.size() && *pattern.first == -1)
+				if (*pattern.first == -1)
 				{
 					if (bytePattern[count].ignore || bytePattern[count].value == *(uint8_t*)(codeBase + offset))
 					{
 						if (count == bytePattern.size() - 1)
 						{
+							printf("%s %X\n", pattern.second.patternString.c_str(), codeBase + offset - count + pattern.second.offset);
 							*pattern.first = codeBase + offset - count + pattern.second.offset;
+
+							found++;
 						}
 
 						count++;
@@ -89,6 +88,19 @@ void memory::findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patte
 
 				i++;
 			}
+
+			if (found == size)
+			{
+				break;
+			}
+		}
+	}
+
+	for (auto pattern : patterns)
+	{
+		if (pattern.second.dereference && *pattern.first != -1)
+		{
+			*pattern.first = *(uintptr_t*)*pattern.first;
 		}
 	}
 }
@@ -135,6 +147,13 @@ void* memory::detourFunction(void* function, uintptr_t size, void* hook)
 
 void memory::restoreFunction(void* function, uintptr_t size, void* detour)
 {
+	DWORD oldProtect;
+	VirtualProtect(function, size, PAGE_EXECUTE_READWRITE, &oldProtect);
+
 	memcpy_s(function, size, detour, size);
+
+	DWORD dummy;
+	VirtualProtect(function, size, oldProtect, &dummy);
+
 	VirtualFree(detour, size + jmp_size, MEM_RELEASE);
 }

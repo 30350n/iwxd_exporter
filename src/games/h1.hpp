@@ -176,7 +176,7 @@ namespace H1
 		GfxPackedVertex* verts;			// 0x18
 		uint16_t* triIndices;			// 0x20
 		uint8_t padding_0x28[0x30];		// 0x28
-		uint16_t* vertexWeigths;		// 0x58
+		uint16_t* vertexWeights;		// 0x58
 		uint8_t padding_0x60[0xA8];		// 0x60
 	};									// 0x108
 

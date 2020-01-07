@@ -2,14 +2,14 @@
 
 namespace util
 {
-	std::string va(const std::string format, ...)
+	std::string va(const char* format, ...)
 	{
 		constexpr int VA_BUFFER_SIZE = 4096;
 		static char buffer[VA_BUFFER_SIZE];
 
 		va_list args;
 		va_start(args, format);
-		vsprintf_s(buffer, VA_BUFFER_SIZE, format.c_str(), args);
+		vsprintf_s(buffer, VA_BUFFER_SIZE, format, args);
 		va_end(args);
 
 		return buffer;

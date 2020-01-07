@@ -5,7 +5,7 @@ using namespace math;
 
 namespace util
 {
-	extern std::string va(const std::string fmt, ...);
+	extern std::string va(const char* fmt, ...);
 	
 	extern Matrix4x4 MatrixFromCodData(const Vector3& pos, const Matrix3x3& matrix);
 	extern Matrix4x4 WorldToPose(const Matrix4x4& objWorldMatrix, const Matrix4x4& boneWorldMatrix, const Matrix4x4& boneRestMatrix);
@@ -30,50 +30,52 @@ namespace util
 		file.write(string.c_str(), (std::streamsize)string.size() + 1);
 	}
 
-	template <typename T>
 	class table
 	{
-	private:
-		std::vector<T> data;
+		private:
+			std::map<std::string, size_t> data;
+			size_t size = 0;
 
-	public:
-		size_t insert(T value)
-		{
-			auto iterator = std::find(this->data.begin(), this->data.end(), value);
-			if (iterator != this->data.end())
+		public:
+			size_t insert(std::string key)
 			{
-				return std::distance(this->data.begin(), iterator);
+				auto iter = this->data.find(key);
+
+				if (iter == this->data.end())
+				{
+					this->data.insert(std::make_pair(key, size));
+					size++;
+
+					return size - 1;
+				}
+				else
+				{
+					return iter->second;
+				}
 			}
-			else
+
+			std::vector<std::string> getKeys()
 			{
-				this->data.push_back(value);
-				return this->data.size();
+				typedef std::pair<std::string, size_t> map_element_t;
+
+				std::vector<map_element_t> sortedData;
+				sortedData.reserve(this->data.size());
+				std::copy(this->data.begin(), this->data.end(), std::back_inserter(sortedData));
+				std::sort(sortedData.begin(), sortedData.end(), [](map_element_t & a, map_element_t & b) { return a.second < b.second; });
+
+				std::vector<std::string> result;
+				for (auto element : sortedData)
+				{
+					result.push_back(element.first);
+				}
+
+				return result;
 			}
-		}
 
-		T operator[](size_t index) const
-		{
-			return this->data[index];
-		}
-
-		T& operator[](size_t index)
-		{
-			return this->data[index];
-		}
-
-		size_t size()
-		{
-			return this->data.size();
-		}
-
-		auto begin()
-		{
-			return this->data.begin();
-		}
-
-		auto end()
-		{
-			return this->data.end();
-		}
+			void clear()
+			{
+				this->data.clear();
+				this->size = 0;
+			}
 	};
 }

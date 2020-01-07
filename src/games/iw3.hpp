@@ -4,8 +4,22 @@
 
 struct IW3
 {
+	struct DObj;
+	struct DObjAnimMat;
+	struct centity;
+	struct WeaponDef;
+	struct refdef_t;
+	struct clientinfo_t;
+	struct cg_t;
+	struct dvar_t;
+	struct XModel;
+
+	enum EntityType : int32_t;
+	enum XAssetType : int32_t;
+
 	static const uint8_t gameID = 0;
 	static const uint32_t ENTITY_COUNT = 4096;
+	static const uint32_t HIGHEST_LOD = 0;
 
 	// initilization, cleanup, recording
 
@@ -14,29 +28,25 @@ struct IW3
 	static uintptr_t CG_DObjGetWorldBoneMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_PosOffset_Address;
-	static uintptr_t demoName_Address;
-	static uintptr_t SL_ConvertToString_Address;
-	static uintptr_t clientDObjMap_Address;
-	static uintptr_t dobjBuf_Address;
-	static uintptr_t refdef_Address;
+	static uintptr_t DB_FindXAssetHeader_Address;
 	static uintptr_t CL_RunOncePerClientFrame_Address;
 	static uintptr_t CG_CalcFov_Address;
+
+	static uintptr_t SL_ConvertToString_Address;
+	static uint16_t* clientDObjMap;
+	static DObj* dobjBuf;
+	static centity* cg_entities;
+	static DObj** cg_weapons;
+	static WeaponDef** weaponDefs;
+	static refdef_t* refdef;
+	static clientinfo_t* clientInfo;
+	static cg_t* cg;
+	static char* demoName;
 
 	static std::filesystem::path directory;
 	static std::filesystem::path textureDirectory;
 	static std::string extension_demo;
 	static std::string extension_map;
-
-	static bool isWritingFrame;
-
-	static std::ofstream output;
-
-	static uint8_t frameBufferPosition;
-	static std::array<coddemo::Frame, 16> frameBuffer;
-
-	static util::table<std::string> xmodelNameTable;
-	static util::table<coddemo::Material> materialTable;
-	static util::table<std::string> stringTable;
 
 	static bool init(HMODULE game_hModule);
 	static void cleanup();
@@ -51,11 +61,28 @@ struct IW3
 
 	// main template requirements
 
-	struct DObj;
-	struct centity;
-	struct clientinfo_t;
-	struct dvar_t;
-	struct XModel;
+	static float cameraFov;
+	static float getCameraFov();
+	static Vector3 getCameraPosition();
+	static Vector3 getCameraRotation();
+	static Vector3 unpackPackedUnitVec(const uint32_t packed);
+
+	static DObj* Com_GetClientDObj(uint32_t entityID);
+	static std::string SL_ConvertToString(uint16_t);
+	static std::function<dvar_t* (std::string name)> Dvar_FindVar;
+	static dvar_t* Dvar_FindVar1(std::string name);
+	static dvar_t* Dvar_FindVar2(std::string name);
+	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint32_t boneIndex);
+	static void CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex, Vector3& position, Matrix3x3& rotation);
+	static void* DB_FindXAssetHeader(XAssetType type, std::string name);
+
+	// game structs, functions
+	
+	struct CEntPlayerInfo
+	{
+		DObjAnimMat* animMat;			// 0x0
+		// ...
+	};
 
 	enum EntityType
 	{
@@ -65,30 +92,6 @@ struct IW3
 		ENTTYPE_WEAPON = 3,
 		ENTTYPE_PROJECTILE = 4,
 		ENTTYPE_PROP = 6,
-	};
-
-	static centity* cg_entities;
-	static clientinfo_t* clientInfo;
-
-	static float cameraFov;
-	static float getCameraFov();
-	static Vector3 getCameraPosition();
-	static Vector3 getCameraRotation();
-
-	static DObj* Com_GetClientDObj(uint32_t entityID);
-	static std::string SL_ConvertToString(uint16_t);
-	static std::function<dvar_t* (std::string name)> Dvar_FindVar;
-	static void CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint16_t boneIndex, Vector3& position, Matrix3x3& rotation);
-
-	// game structs, functions
-
-	struct DObjAnimMat;
-	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint16_t boneIndex);
-	
-	struct CEntPlayerInfo
-	{
-		DObjAnimMat* animMat;			// 0x0
-		// ...
 	};
 
 	struct centity
@@ -106,20 +109,37 @@ struct IW3
 		uint8_t	unknown_0x44[0x30];		// 0x44
 		float newOrigin[3];				// 0x74
 		uint8_t	unknown_0x80[0x4C];		// 0x80
-		int clientNum;					// 0xCC (handle)
+		uint32_t clientNum;				// 0xCC (handle)
 		EntityType type;				// 0xD0
 		DWORD eFlags;					// 0xD4
 		uint8_t	unknown_0xD8[0xC];		// 0xD8
 		float oldOrigin[3];				// 0xE4
 		uint8_t	unknown_0xF0[0x68];		// 0xF0
-		int parentEntity;				// 0x158
+		uint32_t parentEntity;			// 0x158
 		uint8_t	unknown_0x15C[0x34];	// 0x15C
-		int weapon;						// 0x190
-		int weaponModel;				// 0x194
+		uint32_t weapon;				// 0x190
+		uint32_t weaponModel;			// 0x194
 		uint8_t	unknown_0x198[0x28];	// 0x198
-		int isAlive;					// 0x1C0
-		uint8_t	unknown_0x1C4[0x18];	// 0x1C4
+		bool isAlive;					// 0x1C0
+		uint8_t	unknown_0x1C4[0x1B];	// 0x1C1
 	};									// 0x1DC
+
+	struct WeaponDef
+	{
+		char* internalName;				// 0x0
+		char* displayName;				// 0x4
+		uint8_t unknown_0x8[0x4];		// 0x8
+		XModel* gunXModel[16];			// 0xC
+		XModel* handXModel;				// 0x4C
+		char* xAnimNames[33];			// 0x50
+		char* modeName;					// 0xD4
+		uint8_t unknown_0xD8[0x1E4];	// 0xD8
+		XModel* worldModel[16];			// 0x2BC
+		XModel* worldClipModel;			// 0x2FC
+		XModel* rocketModel;			// 0x300
+		XModel* knifeModel;				// 0x304
+		XModel* worldKnifeModel;		// 0x308
+	};									// 0x30C
 
 	struct clientinfo_t
 	{
@@ -133,6 +153,13 @@ struct IW3
 		char attachTagNames[6][0x40];	// 0x23C
 		uint8_t unknown[0x110];			// 0x3BC
 	};									// 0x4CC
+
+	struct cg_t
+	{
+		uint32_t clientNum;					// 0x0
+		uint32_t localClientNum;			// 0x4
+		// ...
+	};
 
 	struct refdef_t
 	{
@@ -154,11 +181,16 @@ struct IW3
 
 	struct DObj
 	{
-		uint8_t unknown_0x0[0x9];		// 0x0
+		void* animTree;					// 0x0
+		uint16_t duplicateParts;		// 0x4
+		uint16_t entnum;				// 0x6
+		uint8_t duplicatePartsSize;		// 0x8
 		uint8_t modelCount;				// 0x9
-		uint8_t unknown_0xA[0x3E];		// 0xA
+		uint8_t boneCount;				// 0xA
+		uint8_t unknown_0xB[0x3D];		// 0xB
 		DObjAnimMat* animMats;			// 0x48
-		uint8_t unknown_0x4C[0x14];		// 0x4C
+		float radius;					// 0x4C
+		int hidePartBits[4];			// 0x50
 		XModel** models;				// 0x60
 	};									// 0x64
 
@@ -287,6 +319,8 @@ struct IW3
 		TS_WATER_MAP,
 	};
 
+	static const std::map<SemanticName, coddemo::TextureType> semanticToTextureType;
+
 	struct SunLightParseParams
 	{
 		float ambientScale;				// 0x0
@@ -363,7 +397,7 @@ struct IW3
 	struct Material
 	{
 		const char* name;				// 0x0
-		uint8_t gameFlags;				// 0x4
+		uint8_t flags;					// 0x4
 		uint8_t sortKey;				// 0x5
 		uint8_t unknown_0x6[0xA];		// 0x6
 		uint32_t surfaceTypeBits;		// 0x10
@@ -395,6 +429,15 @@ struct IW3
 		uint8_t unknown_0x1C[0x4];		// 0x1C
 	};									// 0x20
 
+	struct XRigidVertList
+	{
+		uint16_t boneOffset;			// 0x0
+		uint16_t vertCount;				// 0x2
+		uint16_t triOffset;				// 0x4
+		uint16_t triCount;				// 0x6
+		void* collisionTree;			// 0x8
+	};									// 0xC
+
 	struct XSurface
 	{
 		uint8_t tileMode;				// 0x0
@@ -403,10 +446,12 @@ struct IW3
 		uint16_t triCount;				// 0x4
 		uint8_t unknown_0x6[0x6];		// 0x6
 		uint16_t* triIndices;			// 0xC
-		uint16_t vertexWeightCounts[4];	// 0x10
-		uint16_t* vertexWeigths;		// 0x18
+		uint16_t weightCounts[4];		// 0x10
+		uint16_t* vertsBlend;			// 0x18
 		GfxPackedVertex* verts;			// 0x1C
-		uint8_t unknown_0x20[0x18];		// 0x20
+		uint32_t vertListCount;			// 0x20
+		XRigidVertList* vertList;		// 0x24
+		uint8_t unknown_0x28[0x10];		// 0x28
 	};									// 0x38
 
 	struct XModelLodInfo

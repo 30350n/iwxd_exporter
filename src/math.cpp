@@ -16,9 +16,39 @@ namespace math
 		return deg * PI / 180;
 	}
 
-	Vector3::Vector3(const float vec[3])
+	Vector2::Vector2(const float* vec)
 	{
-		memcpy_s(this->data, sizeof(this->data), vec, sizeof(vec));
+		memcpy_s(this->data, sizeof(this->data), vec, sizeof(float) * 2);
+	}
+
+	float Vector2::operator[](unsigned int index) const
+	{
+		return this->data[index];
+	}
+
+	float& Vector2::operator[](unsigned int index)
+	{
+		return this->data[index];
+	}
+
+	Vector2 operator+(const Vector2& lhs, const Vector2& rhs)
+	{
+		Vector2 result;
+
+		result[0] = lhs[0] + rhs[0];
+		result[1] = lhs[1] + rhs[1];
+
+		return result;
+	}
+
+	void Vector2::write(std::ofstream& file)
+	{
+		file.write(reinterpret_cast<char*>(&this->data), sizeof(this->data));
+	}
+
+	Vector3::Vector3(const float* vec)
+	{
+		memcpy_s(this->data, sizeof(this->data), vec, sizeof(float) * 3);
 	}
 
 	Vector3 Vector3::degrees(const Vector3& rad)
@@ -34,7 +64,13 @@ namespace math
 
 	Vector3 Vector3::radians(const Vector3& deg)
 	{
-		return Vector3();
+		Vector3 result;
+
+		result[0] = math::radians(deg[0]);
+		result[1] = math::radians(deg[1]);
+		result[2] = math::radians(deg[2]);
+
+		return result;
 	}
 
 	float Vector3::operator[](unsigned int index) const
@@ -63,9 +99,9 @@ namespace math
 		file.write(reinterpret_cast<char*>(&this->data), sizeof(this->data));
 	}
 
-	Vector4::Vector4(const float vec[4])
+	Vector4::Vector4(const float* vec)
 	{
-		memcpy_s(this->data, sizeof(this->data), vec, sizeof(vec));
+		memcpy_s(this->data, sizeof(this->data), vec, sizeof(float) * 4);
 	}
 
 	float Vector4::operator[](unsigned int index) const
@@ -85,11 +121,12 @@ namespace math
 		(*this)[1][1] = 1.0f;
 		(*this)[2][2] = 1.0f;
 	}
+
 	Matrix3x3::Matrix3x3(const float mat[3][3])
 	{
-		memcpy_s((*this)[0].data, sizeof((*this)[0].data), mat[0], sizeof(mat[0]));
-		memcpy_s((*this)[1].data, sizeof((*this)[1].data), mat[1], sizeof(mat[1]));
-		memcpy_s((*this)[2].data, sizeof((*this)[2].data), mat[2], sizeof(mat[2]));
+		memcpy_s((*this)[0].data, sizeof((*this)[0].data), mat[0], sizeof(float) * 3);
+		memcpy_s((*this)[1].data, sizeof((*this)[1].data), mat[1], sizeof(float) * 3);
+		memcpy_s((*this)[2].data, sizeof((*this)[2].data), mat[2], sizeof(float) * 3);
 	}
 
 	Matrix4x4 Matrix3x3::to4x4() const
@@ -263,9 +300,9 @@ namespace math
 	{
 		Matrix3x3 result;
 
-		memcpy_s(result[0].data, sizeof(result[0]), (*this)[0].data, sizeof((*this)[0]));
-		memcpy_s(result[1].data, sizeof(result[1]), (*this)[1].data, sizeof((*this)[1]));
-		memcpy_s(result[2].data, sizeof(result[2]), (*this)[2].data, sizeof((*this)[2]));
+		memcpy_s(result[0].data, sizeof(result[0]), (*this)[0].data, sizeof(float) * 3);
+		memcpy_s(result[1].data, sizeof(result[1]), (*this)[1].data, sizeof(float) * 3);
+		memcpy_s(result[2].data, sizeof(result[2]), (*this)[2].data, sizeof(float) * 3);
 
 		return result;
 	}
@@ -308,12 +345,22 @@ namespace math
 
 	Matrix4x4 operator*(const Matrix4x4& lhs, const Matrix4x4& rhs)
 	{
-		return Matrix4x4();
-	}
+		Matrix4x4 result;
 
-	Vector3 operator*(const Vector3& lhs, const Matrix4x4& rhs)
-	{
-		return Vector3();
+		for (int i = 0; i < 4; i++)
+		{
+			for (int j = 0; j < 4; j++)
+			{
+				result[i][j] = 0;
+
+				for (int k = 0; k < 4; k++)
+				{
+					result[i][j] += lhs[i][k] * rhs[k][j];
+				}
+			}
+		}
+
+		return result;
 	}
 
 	void Matrix4x4::invert()

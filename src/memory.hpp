@@ -7,6 +7,7 @@ namespace memory
 		uintptr_t guess;
 		std::string patternString;
 		uintptr_t offset;
+		bool dereference;
 	};
 
 	struct patternByte

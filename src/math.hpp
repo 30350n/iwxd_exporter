@@ -7,17 +7,32 @@ namespace math
 	extern float degrees(const float rad);
 	extern float radians(const float deg);
 
+	struct Vector2;
 	struct Vector3;
 	struct Vector4;
 	struct Matrix3x3;
 	struct Matrix4x4;
+
+	struct Vector2
+	{
+		float data[2];
+
+		Vector2() = default;
+		Vector2(const float* vec);
+
+		float operator[](unsigned int index) const;
+		float& operator[](unsigned int index);
+		friend Vector2 operator+(const Vector2& lhs, const Vector2& rhs);
+
+		void write(std::ofstream& file);
+	};
 
 	struct Vector3
 	{
 		float data[3];
 
 		Vector3() = default;
-		Vector3(const float vec[3]);
+		Vector3(const float* vec);
 		static Vector3 degrees(const Vector3& rad);
 		static Vector3 radians(const Vector3& deg);
 
@@ -33,7 +48,7 @@ namespace math
 		float data[4];
 
 		Vector4() = default;
-		Vector4(const float vec[4]);
+		Vector4(const float* vec);
 
 		float operator[](unsigned int index) const;
 		float& operator[](unsigned int index);
@@ -76,7 +91,6 @@ namespace math
 		Vector4& operator[](unsigned int index);
 		Matrix4x4& operator=(const Matrix4x4& other);
 		friend Matrix4x4 operator*(const Matrix4x4& lhs, const Matrix4x4& rhs);
-		friend Vector3 operator*(const Vector3& lhs, const Matrix4x4& rhs);
 
 		void invert();
 		Matrix4x4 inverted() const;

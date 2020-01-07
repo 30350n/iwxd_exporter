@@ -4,9 +4,6 @@
 
 namespace coddemo
 {
-	extern bool isRecording;
-	extern uint32_t frameTime;
-
 	struct CameraFrame
 	{
 		float fov;
@@ -18,11 +15,12 @@ namespace coddemo
 
 	enum EntityType : uint8_t
 	{
-		Player,
-		Corpse,
-		Projectile,
-		Weapon,
-		Prop,
+		POV,
+		PLAYER,
+		CORPSE,
+		PROJECTILE,
+		WEAPON,
+		PROP,
 	};
 
 	struct BoneFrame
@@ -72,32 +70,105 @@ namespace coddemo
 		void write(std::ofstream& file);
 	};
 
-	struct XModel;
-
-	struct TextureType
+	enum TextureType
 	{
-
+		UNKNOWN,
+		COLOR,
+		NORMAL,
+		SPECULAR,
+		WATER,
+		HEIGHT,
+		OCCLUSION,
 	};
 
 	struct Texture
 	{
-		std::string name;
+		uint32_t nameIndex;
 		TextureType type;
 	};
 
 	struct Material
 	{
-		std::string name;
+		uint32_t nameIndex;
 		uint8_t sortKey;
 		uint32_t flags;
 
 		std::vector<Texture> textures;
+
+		void write(std::ofstream& file);
 	};
+
+	struct Bone
+	{
+		uint32_t nameIndex;
+		int16_t parent;
+		Vector3 pos;
+		Vector3 rot;
+
+		void write(std::ofstream& file);
+	};
+
+	struct BoneWeight
+	{
+		uint16_t boneIndex;
+		float weight;
+	};
+
+	struct Vertex
+	{
+		Vector3 pos;
+		Vector3 normal;
+		Vector2 uv;
+		uint8_t color[4];
+
+		std::vector<BoneWeight> boneWeights;
+
+		void write(std::ofstream& file);
+	};
+
+	struct Triangle
+	{
+		uint16_t indices[3];
+	};
+
+	struct Surface
+	{
+		uint32_t materialIndex;
+		
+		std::vector<Vertex> vertices;
+		std::vector<Triangle> triangles;
+
+		void write(std::ofstream& file);
+	};
+
+	struct XModel
+	{
+		uint32_t nameIndex;
+
+		std::vector<Bone> bones;
+		std::vector<Surface> surfaces;
+
+		void write(std::ofstream& file);
+	};
+
+	extern std::ofstream outputFile;
+	extern std::filesystem::path outputFilePath;
+
+	extern bool isRecording;
+	extern bool isWritingFrame;
+
+	extern uint32_t frameTime;
+	extern size_t currentFrame;
+	extern std::array<Frame, 16> frameBuffer;
+
+	extern util::table xmodelNameTable;
+	extern util::table materialNameTable;
+	extern util::table stringTable;
 
 	template<typename COD>
 	std::string getDemoName()
 	{
-		std::string result = std::string((char*)COD::demoName_Address);
+		std::string result = std::string(COD::demoName);
 
 		for (size_t i = 0; i < result.size(); i++)
 		{
@@ -126,23 +197,202 @@ namespace coddemo
 			return false;
 		}
 
+		xmodelNameTable.clear();
+		materialNameTable.clear();
+		stringTable.clear();
+
 		uint64_t timeStamp = std::time(nullptr);
-		std::filesystem::path path = directory / util::va("%s_%X.%s", demoName.c_str(), timeStamp, COD::extension_demo.c_str());
+		std::ostringstream filename;
+		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::extension_demo;
+		outputFilePath = directory / filename.str();
 
-		COD::output = std::ofstream(path, std::ios::binary);
+		outputFile = std::ofstream(outputFilePath, std::ios::binary);
 
-		util::write<uint64_t>(COD::output, timeStamp);
-		util::write<uint8_t>(COD::output, DEMO_FORMATVERSION);
+		util::write(outputFile, timeStamp);
+		util::write(outputFile, (uint8_t)DEMO_FORMATVERSION);
 
 		DWORD volumeSerial = 0;
 		GetVolumeInformation("c:\\", NULL, 0, &volumeSerial, NULL, NULL, NULL, 0);
-		util::write<uint64_t>(COD::output, volumeSerial ^ 0x392855AB5FCDE32C);
+		util::write(outputFile, (uint64_t)(volumeSerial ^ 0x392855AB5FCDE32C));
 
-		util::write<uint8_t>(COD::output, COD::gameID);
+		util::write(outputFile, (uint8_t)COD::gameID);
+		util::write(outputFile, (uint32_t)stringTable.insert(demoName));
 
+		currentFrame = 0;
 		isRecording = true;
 
 		return true;
+	}
+
+	template<typename COD>
+	Material getMaterial(std::string name)
+	{
+		auto material = (typename COD::Material*)COD::DB_FindXAssetHeader(COD::XAssetType::MATERIAL, name);
+		Material result;
+
+		if (!material)
+		{
+			printf("Failed to load %s\n", name.c_str());
+			return result;
+		}
+
+		result.nameIndex = stringTable.insert(name);
+		result.sortKey = material->sortKey;
+		result.flags = material->flags;
+
+		result.textures.reserve(material->textureCount);
+		for (auto i = decltype(material->textureCount){0}; i < material->textureCount; i++)
+		{
+			Texture texture;
+
+			auto iter = COD::semanticToTextureType.find(material->textures[i].semantic);
+			if (iter == COD::semanticToTextureType.end())
+			{
+				texture.type = TextureType::UNKNOWN;
+			}
+			else
+			{
+				texture.type = iter->second;
+			}
+			
+			typename COD::GfxImage* image;
+			if (texture.type == TextureType::WATER)
+			{
+				image = material->textures[i].info.water->map->image;
+			}
+			else
+			{
+				image = material->textures[i].info.image;
+			}
+			
+			texture.nameIndex = stringTable.insert(image->name);
+
+			result.textures.push_back(texture);
+		}
+
+		return result;
+	}
+
+	template<typename COD>
+	XModel getXModel(std::string name)
+	{
+		auto xmodel = (typename COD::XModel*)COD::DB_FindXAssetHeader(COD::XAssetType::XMODEL, name);
+		XModel result;
+
+		if (!xmodel)
+		{
+			printf("Failed to load %s\n", name.c_str());
+			return result;
+		}
+
+		result.nameIndex = stringTable.insert(name);
+
+		result.bones.reserve(xmodel->boneCount);
+		for (auto i = decltype(xmodel->boneCount){0}; i < xmodel->boneCount; i++)
+		{
+			Bone bone;
+
+			std::string boneName = COD::SL_ConvertToString(xmodel->boneNames[i]);
+			if (boneName.empty())
+			{
+				boneName = (i == 0) ? "tag_origin" : "tag_" + std::to_string(i);
+			}
+			bone.nameIndex = stringTable.insert(boneName);
+
+			bone.parent = i < xmodel->rootBoneCount ? i - 1 : i - xmodel->parentList[i - xmodel->rootBoneCount];
+
+			bone.pos = xmodel->baseMats[i].pos;
+			bone.rot = util::quaternionToEulerXModelBone(xmodel->baseMats[i].rot);
+
+			result.bones.push_back(bone);
+		}
+
+		auto surfaceCount = xmodel->lodInfo[COD::HIGHEST_LOD].surfaceCount;
+		result.surfaces.reserve(surfaceCount);
+		for (auto i = decltype(surfaceCount){0}; i < surfaceCount; i++)
+		{
+			Surface surface;
+
+			surface.materialIndex = materialNameTable.insert(xmodel->materials[i]->name);
+
+			auto vertexCount = xmodel->surfaces[i].vertCount;
+			surface.vertices.reserve(vertexCount);
+			for (auto j = decltype(vertexCount){0}; j < vertexCount; j++)
+			{
+				Vertex vertex;
+
+				vertex.pos = xmodel->surfaces[i].verts[j].pos;
+				vertex.normal = COD::unpackPackedUnitVec(xmodel->surfaces[i].verts[j].normal);
+				vertex.uv = shared::unpackPackedTexCoords(xmodel->surfaces[i].verts[j].uv);
+				memcpy_s(vertex.color, sizeof(vertex.color), xmodel->surfaces[i].verts[j].color, sizeof(vertex.color));
+
+				surface.vertices.push_back(vertex);
+			}
+
+			size_t vertexIndex = 0;
+			auto vertListCount = xmodel->surfaces[i].vertListCount;
+			for (auto j = decltype(vertListCount){0}; j < vertListCount; j++)
+			{
+				auto vertCount = xmodel->surfaces[i].vertList[j].vertCount;
+				for (auto k = decltype(vertCount){0}; k < vertCount; k++)
+				{
+					BoneWeight weight;
+
+					weight.boneIndex = xmodel->surfaces[i].vertList[j].boneOffset / 64;
+					weight.weight = 1.0f;
+
+					surface.vertices[vertexIndex].boneWeights.push_back(weight);
+
+					vertexIndex++;
+				}
+			}
+
+			uint16_t weigthDataIndex = 0;
+			auto blendBonesMax = sizeof(xmodel->surfaces[i].weightCounts) / sizeof(xmodel->surfaces[i].weightCounts[0]);
+			for (auto boneCount = decltype(blendBonesMax){1}; boneCount <= blendBonesMax; boneCount++)
+			{
+				auto weightCount = xmodel->surfaces[i].weightCounts[boneCount - 1];
+				for (auto j = decltype(weightCount){0}; j < weightCount; j++)
+				{
+					surface.vertices[vertexIndex].boneWeights.resize(boneCount);
+
+					surface.vertices[vertexIndex].boneWeights[0].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
+					surface.vertices[vertexIndex].boneWeights[0].weight = 1.0f;
+
+					weigthDataIndex++;
+
+					for (auto k = decltype(blendBonesMax){1}; k < boneCount; k++)
+					{
+						surface.vertices[vertexIndex].boneWeights[k].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
+						float weight = (float)xmodel->surfaces[i].vertsBlend[weigthDataIndex + 1] / (float)UINT16_MAX;
+
+						weigthDataIndex += 2;
+
+						surface.vertices[vertexIndex].boneWeights[k].weight = weight;
+						surface.vertices[vertexIndex].boneWeights[0].weight -= weight;
+					}
+
+					vertexIndex++;
+				}
+			}
+
+			auto triCount = xmodel->surfaces[i].triCount;
+			surface.triangles.reserve(triCount);
+			for (auto j = decltype(triCount){0}; j < triCount; j++)
+			{
+				Triangle triangle;
+
+				triangle.indices[0] = xmodel->surfaces[i].triIndices[j * 3 + 0];
+				triangle.indices[1] = xmodel->surfaces[i].triIndices[j * 3 + 1];
+				triangle.indices[2] = xmodel->surfaces[i].triIndices[j * 3 + 2];
+
+				surface.triangles.push_back(triangle);
+			}
+
+			result.surfaces.push_back(surface);
+		}
+
+		return result;
 	}
 
 	template<typename COD>
@@ -150,37 +400,44 @@ namespace coddemo
 	{
 		isRecording = false;
 
-		while (COD::isWritingFrame) {}
-
-		util::write<uint8_t>(COD::output, 0);
-
-		util::write<uint32_t>(COD::output, COD::xmodelNameTable.size());
-		for (auto& xmodelName : COD::xmodelNameTable)
+		while (isWritingFrame)
 		{
-			printf("Writing model %s...\n", xmodelName.c_str());
-
-			//IW3::LoadModel(modelTable[i], model);			
-			//WriteModel(model);
+			Sleep(10);
 		}
 
-		util::write<uint32_t>(COD::output, COD::materialTable.size());
-		for (auto& material : COD::materialTable)
-		{
-			printf("Writing material %s...\n", material.name.c_str());
+		// write remaining frames
 
-			//WriteMaterial(materialTable[i]);
+		for (uint8_t i = 0; i < currentFrame % frameBuffer.size(); i++)
+		{
+			frameBuffer[i].write(outputFile);
 		}
 
-		util::write<uint32_t>(COD::output, COD::stringTable.size());
-		for (auto& string : COD::stringTable)
+		util::write(outputFile, (uint8_t)0);
+
+		auto xmodelNames = xmodelNameTable.getKeys();
+		util::write(outputFile, (uint32_t)xmodelNames.size());
+		for (auto& xmodelName : xmodelNames)
 		{
-			COD::output.write(string.c_str(), string.size() + 1);
+			getXModel<COD>(xmodelName).write(outputFile);
 		}
 
-		printf("Closed file!\n");
+		auto materialNames = materialNameTable.getKeys();
+		util::write(outputFile, (uint32_t)materialNames.size());
+		for (auto& materialName : materialNames)
+		{
+			getMaterial<COD>(materialName).write(outputFile);
+		}
 
-		COD::output.flush();
-		COD::output.close();
+		auto strings = stringTable.getKeys();
+		util::write(outputFile, (uint32_t)strings.size());
+		for (auto& string : strings)
+		{
+			outputFile.write(string.c_str(), string.size() + 1);
+		}
+
+		printf("\rRecording %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / 1048576.0f);
+
+		outputFile.close();
 	}
 
 	template<typename COD>
@@ -192,68 +449,95 @@ namespace coddemo
 		frame.camera.pos = COD::getCameraPosition();
 		frame.camera.rot = COD::getCameraRotation();
 
+		if (!COD::Dvar_FindVar("cg_thirdperson")->current.enabled)
+		{
+			frame.camera.fov += 16;
+			frame.camera.rot[0] += PI / 2;
+		}
+
 		for (auto entityID = decltype(COD::ENTITY_COUNT){0}; entityID < COD::ENTITY_COUNT; entityID++)
 		{
-			auto dobj = COD::Com_GetClientDObj(entityID);
 			auto centity = &COD::cg_entities[entityID];
+			typename COD::DObj* dobj = nullptr;
 
-			if (dobj && dobj->modelCount > 0)
+			EntityFrame entity;
+
+			entity.pos = centity->lerpOrigin;
+			entity.rot = Vector3::radians(centity->lerpAngles);
+			std::swap(entity.rot[1], entity.rot[2]);
+
+			if (entityID == COD::cg->clientNum && !COD::Dvar_FindVar("cg_thirdperson")->current.enabled)
 			{
-				EntityFrame entity;
+				if (centity->weapon)
+				{
+					dobj = COD::cg_weapons[0x11 * centity->weapon];
+				}
+
+				entity.nameIndex = stringTable.insert(util::va("pov_%s", COD::clientInfo[entityID].name));
+				entity.type = entity.type = EntityType::POV;
+			}
+			else
+			{
+				dobj = COD::Com_GetClientDObj(entityID);
 
 				switch (centity->type)
 				{
 					case COD::EntityType::ENTTYPE_PLAYER:
-						entity.nameIndex = COD::stringTable.insert(COD::clientInfo[centity->clientNum].name);
-						entity.type = EntityType::Player;
+						entity.nameIndex = stringTable.insert(util::va("player_%s", COD::clientInfo[entityID].name));
+						entity.type = EntityType::PLAYER;
 						break;
 
 					case COD::EntityType::ENTTYPE_CORPSE:
-						entity.nameIndex = COD::stringTable.insert(util::va("corpse_%04i", entityID));
-						entity.type = EntityType::Corpse;
+						entity.nameIndex = stringTable.insert(util::va("corpse_%s", COD::clientInfo[centity->parentEntity].name));
+						entity.type = EntityType::CORPSE;
 						break;
 
 					case COD::EntityType::ENTTYPE_WEAPON:
-						entity.nameIndex = COD::stringTable.insert(util::va("weapon_%04i", entityID));
-						entity.type = EntityType::Weapon;
+						entity.nameIndex = stringTable.insert(util::va("weapon_%04i", entityID));
+						entity.type = EntityType::WEAPON;
 						break;
 
 					case COD::EntityType::ENTTYPE_PROJECTILE:
-						entity.nameIndex = COD::stringTable.insert(util::va("projectile_%04i", entityID));
-						entity.type = EntityType::Projectile;
+						entity.nameIndex = stringTable.insert(util::va("projectile_%04i", entityID));
+						entity.type = EntityType::PROJECTILE;
 						break;
 
 					case COD::EntityType::ENTTYPE_PROP:
-						entity.nameIndex = COD::stringTable.insert(util::va("prop_%04i", entityID));
-						entity.type = EntityType::Prop;
+						entity.nameIndex = stringTable.insert(util::va("prop_%04i", entityID));
+						entity.type = EntityType::PROP;
 						break;
 
+					case COD::EntityType::ENTTYPE_INVALID:
+						continue;
+
 					default:
-						printf("unknown entity type %i", centity->type);
+						//printf("unknown entity type %i", centity->type);
 						continue;
 				}
+			}
 
-				entity.pos = centity->lerpOrigin;
-				entity.rot = Vector3::degrees(centity->lerpAngles);
-
-				for (decltype(dobj->modelCount) i = 0; i < dobj->modelCount; i++)
+			if (dobj && dobj->modelCount > 0)
+			{
+				uint32_t dobjBoneOffset = 0;
+				for (auto i = decltype(dobj->modelCount){0}; i < dobj->modelCount; i++)
 				{
 					auto xmodel = dobj->models[i];
 					ModelFrame model;
 
-					model.xmodelIndex = COD::xmodelNameTable.insert(xmodel->name);
+					model.xmodelIndex = xmodelNameTable.insert(xmodel->name);
 
+					model.bones.reserve(xmodel->boneCount);
 					for (auto j = decltype(xmodel->boneCount){0}; j < xmodel->boneCount; j++)
 					{
 						BoneFrame bone;
 
-						bone.nameIndex = COD::stringTable.insert(COD::SL_ConvertToString(xmodel->boneNames[j]));
+						bone.nameIndex = stringTable.insert(COD::SL_ConvertToString(xmodel->boneNames[j]));
 
 						Matrix4x4 objWorldMatrix = Matrix4x4(entity.pos, Vector3(entity.rot));
 
 						Vector3 position;
 						Matrix3x3 rotation;
-						COD::CG_DObjGetWorldBoneMatrix(centity, dobj, j, position, rotation);
+						COD::CG_DObjGetWorldBoneMatrix(centity, dobj, j + dobjBoneOffset, position, rotation);
 						Matrix4x4 boneWorldMatrix = util::MatrixFromCodData(position, rotation);
 
 						Matrix3x3 restRotation = Matrix3x3::fromEuler(util::quaternionToEulerXModelBone(xmodel->baseMats[j].rot));
@@ -266,7 +550,7 @@ namespace coddemo
 
 							Vector3 parentPosition;
 							Matrix3x3 parentRotation;
-							COD::CG_DObjGetWorldBoneMatrix(centity, dobj, parentBone, parentPosition, parentRotation);
+							COD::CG_DObjGetWorldBoneMatrix(centity, dobj, parentBone + dobjBoneOffset, parentPosition, parentRotation);
 							Matrix4x4 parentWorldMatrix = util::MatrixFromCodData(parentPosition, parentRotation);
 
 							Vector3 euler2 = util::quaternionToEulerXModelBone(xmodel->baseMats[parentBone].rot);
@@ -288,6 +572,7 @@ namespace coddemo
 					// TODO: attachments
 
 					entity.models.push_back(model);
+					dobjBoneOffset += xmodel->boneCount;
 				}
 
 				frame.entities.push_back(entity);
@@ -302,21 +587,24 @@ namespace coddemo
 	{
 		if (isRecording)
 		{
-			if (COD::frameBuffer.size() == COD::frameBufferPosition)
-			{
-				COD::isWritingFrame = true;
+			size_t frameBufferPosition = currentFrame % frameBuffer.size();
+			
+			frameBuffer[frameBufferPosition] = getFrame<COD>();
+			currentFrame++;
 
-				for (auto& frame : COD::frameBuffer)
+			if (frameBufferPosition == frameBuffer.size() - 1)
+			{
+				isWritingFrame = true;
+
+				for (auto& frame : frameBuffer)
 				{
-					frame.write(COD::output);
+					frame.write(outputFile);
 				}
 
-				COD::isWritingFrame = false;
-				COD::frameBufferPosition = 0;
+				isWritingFrame = false;
 			}
 
-			COD::frameBuffer[COD::frameBufferPosition] = getFrame<COD>();
-			COD::frameBufferPosition++;
+			printf("\rRecording %s [%06lu] [%6.1f MiB]", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / 1048576.0f);
 		}
 	}
 }
