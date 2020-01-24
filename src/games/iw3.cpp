@@ -218,13 +218,37 @@ IW3::DObjAnimMat* IW3::CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj*
 	return nullptr;
 }
 
-void IW3::CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex, Vector3& position, Matrix3x3& rotation)
+Matrix4x4 IW3::CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex)
 {
 	DObjAnimMat* animMat = CG_DObjGetWorldBoneMatrix_Internal(entity, dobj, boneIndex);
-	Vector3 offset = Vector3(*(float**)CG_DObjGetWorldTagMatrix_PosOffset_Address);
 
-	position = Vector3(animMat->pos) + offset;
-	rotation = Matrix3x3::fromQuaternion(animMat->rot);
+	Matrix3x3 rotation;
+
+	const float q00 = animMat->rot[0] * animMat->rot[0] * animMat->weight;
+	const float q01 = animMat->rot[0] * animMat->rot[1] * animMat->weight;
+	const float q02 = animMat->rot[0] * animMat->rot[2] * animMat->weight;
+	const float q03 = animMat->rot[0] * animMat->rot[3] * animMat->weight;
+	const float q11 = animMat->rot[1] * animMat->rot[1] * animMat->weight;
+	const float q12 = animMat->rot[1] * animMat->rot[2] * animMat->weight;
+	const float q13 = animMat->rot[1] * animMat->rot[3] * animMat->weight;
+	const float q22 = animMat->rot[2] * animMat->rot[2] * animMat->weight;
+	const float q23 = animMat->rot[2] * animMat->rot[3] * animMat->weight;
+
+	rotation[0][0] = 1.0f - (q22 + q11);
+	rotation[0][1] = q23 + q01;
+	rotation[0][2] = q02 - q13;
+
+	rotation[1][0] = q01 - q23;
+	rotation[1][1] = 1.0f - (q22 + q00);
+	rotation[1][2] = q12 + q03;
+
+	rotation[2][0] = q02 + q13;
+	rotation[2][1] = q12 - q03;
+	rotation[2][2] = 1.0f - (q00 + q11);
+
+	Vector3 position = Vector3(animMat->pos) + Vector3(*(float**)CG_DObjGetWorldTagMatrix_PosOffset_Address);
+
+	return util::MatrixFromCodData(position, rotation);
 }
 
 void* IW3::DB_FindXAssetHeader(XAssetType type, std::string name)

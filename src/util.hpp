@@ -6,6 +6,7 @@ using namespace math;
 namespace util
 {
 	extern std::string va(const char* fmt, ...);
+	extern std::string sanitized(const std::string& string);
 	
 	extern Matrix4x4 MatrixFromCodData(const Vector3& pos, const Matrix3x3& matrix);
 	extern Matrix4x4 WorldToPose(const Matrix4x4& objWorldMatrix, const Matrix4x4& boneWorldMatrix, const Matrix4x4& boneRestMatrix);
@@ -27,6 +28,7 @@ namespace util
 	template<>
 	static void write(std::ofstream& file, std::string string)
 	{
+		string = sanitized(string);
 		file.write(string.c_str(), (std::streamsize)string.size() + 1);
 	}
 

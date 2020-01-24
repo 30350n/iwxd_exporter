@@ -168,17 +168,7 @@ namespace coddemo
 	template<typename COD>
 	std::string getDemoName()
 	{
-		std::string result = std::string(COD::demoName);
-
-		for (size_t i = 0; i < result.size(); i++)
-		{
-			if (!isalnum(result[i]))
-			{
-				result[i] = '_';
-			}
-		}
-
-		return result;
+		return util::sanitized(COD::demoName);
 	}
 
 	template<typename COD>
@@ -432,7 +422,7 @@ namespace coddemo
 		util::write(outputFile, (uint32_t)strings.size());
 		for (auto& string : strings)
 		{
-			outputFile.write(string.c_str(), string.size() + 1);
+			util::write(outputFile, string);
 		}
 
 		printf("\rRecording %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / 1048576.0f);
@@ -460,28 +450,30 @@ namespace coddemo
 			auto centity = &COD::cg_entities[entityID];
 			typename COD::DObj* dobj = nullptr;
 
-			EntityFrame entity;
-
-			entity.pos = centity->lerpOrigin;
-			entity.rot = Vector3::radians(centity->lerpAngles);
-			std::swap(entity.rot[1], entity.rot[2]);
-
-			if (entityID == COD::cg->clientNum && !COD::Dvar_FindVar("cg_thirdperson")->current.enabled)
+			if (centity->currentValid)
 			{
-				if (centity->weapon)
+				EntityFrame entity;
+
+				entity.pos = centity->lerpOrigin;
+				entity.rot = Vector3::radians(centity->lerpAngles);
+				std::swap(entity.rot[1], entity.rot[2]);
+
+				if (entityID == COD::cg->clientNum && !COD::Dvar_FindVar("cg_thirdperson")->current.enabled)
 				{
-					dobj = COD::cg_weapons[0x11 * centity->weapon];
+					if (centity->weapon)
+					{
+						dobj = COD::cg_weapons[0x11 * centity->weapon];
+					}
+
+					entity.nameIndex = stringTable.insert(util::va("pov_%s", COD::clientInfo[entityID].name));
+					entity.type = entity.type = EntityType::POV;
 				}
-
-				entity.nameIndex = stringTable.insert(util::va("pov_%s", COD::clientInfo[entityID].name));
-				entity.type = entity.type = EntityType::POV;
-			}
-			else
-			{
-				dobj = COD::Com_GetClientDObj(entityID);
-
-				switch (centity->type)
+				else
 				{
+					dobj = COD::Com_GetClientDObj(entityID);
+
+					switch (centity->type)
+					{
 					case COD::EntityType::ENTTYPE_PLAYER:
 						entity.nameIndex = stringTable.insert(util::va("player_%s", COD::clientInfo[entityID].name));
 						entity.type = EntityType::PLAYER;
@@ -513,66 +505,60 @@ namespace coddemo
 					default:
 						//printf("unknown entity type %i", centity->type);
 						continue;
-				}
-			}
-
-			if (dobj && dobj->modelCount > 0)
-			{
-				uint32_t dobjBoneOffset = 0;
-				for (auto i = decltype(dobj->modelCount){0}; i < dobj->modelCount; i++)
-				{
-					auto xmodel = dobj->models[i];
-					ModelFrame model;
-
-					model.xmodelIndex = xmodelNameTable.insert(xmodel->name);
-
-					model.bones.reserve(xmodel->boneCount);
-					for (auto j = decltype(xmodel->boneCount){0}; j < xmodel->boneCount; j++)
-					{
-						BoneFrame bone;
-
-						bone.nameIndex = stringTable.insert(COD::SL_ConvertToString(xmodel->boneNames[j]));
-
-						Matrix4x4 objWorldMatrix = Matrix4x4(entity.pos, Vector3(entity.rot));
-
-						Vector3 position;
-						Matrix3x3 rotation;
-						COD::CG_DObjGetWorldBoneMatrix(centity, dobj, j + dobjBoneOffset, position, rotation);
-						Matrix4x4 boneWorldMatrix = util::MatrixFromCodData(position, rotation);
-
-						Matrix3x3 restRotation = Matrix3x3::fromEuler(util::quaternionToEulerXModelBone(xmodel->baseMats[j].rot));
-						Matrix4x4 boneRestMatrix = util::MatrixFromCodData(xmodel->baseMats[j].pos, restRotation);
-
-						Matrix4x4 bonePoseMatrix;
-						if (j >= xmodel->rootBoneCount)
-						{
-							int32_t parentBone = j - xmodel->parentList[j - xmodel->rootBoneCount];
-
-							Vector3 parentPosition;
-							Matrix3x3 parentRotation;
-							COD::CG_DObjGetWorldBoneMatrix(centity, dobj, parentBone + dobjBoneOffset, parentPosition, parentRotation);
-							Matrix4x4 parentWorldMatrix = util::MatrixFromCodData(parentPosition, parentRotation);
-
-							Vector3 euler2 = util::quaternionToEulerXModelBone(xmodel->baseMats[parentBone].rot);
-							Matrix4x4 parentRestMatrix = Matrix3x3::fromEuler(euler2).transposed().to4x4();
-							parentRestMatrix.setTranslation(xmodel->baseMats[parentBone].pos);
-
-							bonePoseMatrix = util::WorldToPose(objWorldMatrix, boneWorldMatrix, boneRestMatrix, parentWorldMatrix, parentRestMatrix);
-						}
-						else
-						{
-							bonePoseMatrix = util::WorldToPose(objWorldMatrix, boneWorldMatrix, boneRestMatrix);
-						}
-
-						bonePoseMatrix.deconstruct(bone.pos, bone.rot);
-						
-						model.bones.push_back(bone);
 					}
+				}
 
-					// TODO: attachments
+				if (dobj && dobj->modelCount > 0)
+				{
+					Matrix4x4 objWorldMatrix = Matrix4x4(entity.pos, Vector3(entity.rot));
 
-					entity.models.push_back(model);
-					dobjBoneOffset += xmodel->boneCount;
+					uint32_t dobjBoneOffset = 0;
+					for (auto i = decltype(dobj->modelCount){0}; i < dobj->modelCount; i++)
+					{
+						auto xmodel = dobj->models[i];
+						ModelFrame model;
+
+						model.xmodelIndex = xmodelNameTable.insert(xmodel->name);
+
+						model.bones.reserve(xmodel->boneCount);
+						for (auto j = decltype(xmodel->boneCount){0}; j < xmodel->boneCount; j++)
+						{
+							BoneFrame bone;
+
+							bone.nameIndex = stringTable.insert(COD::SL_ConvertToString(xmodel->boneNames[j]));
+
+							Matrix4x4 boneWorldMatrix = COD::CG_DObjGetWorldBoneMatrix(centity, dobj, j + dobjBoneOffset);
+
+							Matrix3x3 restRotation = Matrix3x3::fromEuler(util::quaternionToEulerXModelBone(xmodel->baseMats[j].rot));
+							Matrix4x4 boneRestMatrix = util::MatrixFromCodData(xmodel->baseMats[j].pos, restRotation);
+
+							Matrix4x4 bonePoseMatrix;
+							if (j >= xmodel->rootBoneCount)
+							{
+								int32_t parentBone = j - xmodel->parentList[j - xmodel->rootBoneCount];
+
+								Matrix4x4 parentWorldMatrix = COD::CG_DObjGetWorldBoneMatrix(centity, dobj, parentBone + dobjBoneOffset);
+
+								Matrix3x3 parentRestRotation = Matrix3x3::fromEuler(util::quaternionToEulerXModelBone(xmodel->baseMats[parentBone].rot));
+								Matrix4x4 parentRestMatrix = util::MatrixFromCodData(xmodel->baseMats[parentBone].pos, parentRestRotation);
+
+								bonePoseMatrix = util::WorldToPose(objWorldMatrix, boneWorldMatrix, boneRestMatrix, parentWorldMatrix, parentRestMatrix);
+							}
+							else
+							{
+								bonePoseMatrix = util::WorldToPose(objWorldMatrix, boneWorldMatrix, boneRestMatrix);
+							}
+
+							bonePoseMatrix.deconstruct(bone.pos, bone.rot);
+
+							model.bones.push_back(bone);
+						}
+
+						// TODO: attachments
+
+						entity.models.push_back(model);
+						dobjBoneOffset += xmodel->boneCount;
+					}
 				}
 
 				frame.entities.push_back(entity);

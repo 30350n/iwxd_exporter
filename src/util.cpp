@@ -15,6 +15,21 @@ namespace util
 		return buffer;
 	}
 
+	std::string sanitized(const std::string& string)
+	{
+		std::string sanitized = string;
+
+		for (char& c : sanitized)
+		{
+			if (!isalnum(c))
+			{
+				c = '_';
+			}
+		}
+
+		return sanitized;
+	}
+
 	Matrix4x4 MatrixFromCodData(const Vector3& pos, const Matrix3x3& matrix)
 	{
 		Matrix4x4 result;

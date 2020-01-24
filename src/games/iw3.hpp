@@ -73,7 +73,7 @@ struct IW3
 	static dvar_t* Dvar_FindVar1(std::string name);
 	static dvar_t* Dvar_FindVar2(std::string name);
 	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint32_t boneIndex);
-	static void CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex, Vector3& position, Matrix3x3& rotation);
+	static Matrix4x4 CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex);
 	static void* DB_FindXAssetHeader(XAssetType type, std::string name);
 
 	// game structs, functions
