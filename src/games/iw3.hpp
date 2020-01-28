@@ -1,5 +1,7 @@
 #pragma once
 
+#include "shared.hpp"
+
 #ifdef X86
 
 struct IW3
@@ -66,6 +68,7 @@ struct IW3
 	static Vector3 getCameraPosition();
 	static Vector3 getCameraRotation();
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
+	static shared::iwd_handler assetHandler;
 
 	static DObj* Com_GetClientDObj(uint32_t entityID);
 	static std::string SL_ConvertToString(uint16_t);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "image.hpp"
+
 #define DEMO_FORMATVERSION 6
 
 namespace coddemo
@@ -245,17 +247,34 @@ namespace coddemo
 				texture.type = iter->second;
 			}
 			
-			typename COD::GfxImage* image;
+			typename COD::GfxImage* gfxImage;
 			if (texture.type == TextureType::WATER)
 			{
-				image = material->textures[i].info.water->map->image;
+				gfxImage = material->textures[i].info.water->map->image;
 			}
 			else
 			{
-				image = material->textures[i].info.image;
+				gfxImage = material->textures[i].info.image;
 			}
 			
-			texture.nameIndex = stringTable.insert(image->name);
+			texture.nameIndex = stringTable.insert(gfxImage->name);
+
+			std::filesystem::path path = COD::textureDirectory / (std::string(gfxImage->name) + ".tga");
+			if (!std::filesystem::is_regular_file(path))
+			{
+				std::filesystem::path tempPath = COD::assetHandler.getTempAsset("images/" + std::string(gfxImage->name) + ".iwi");
+				auto img = image::load_iwi(tempPath);
+
+				if (img)
+				{
+					if (texture.type == TextureType::NORMAL)
+					{
+						image::patchNormalmap(img);
+					}
+
+					DirectX::SaveToTGAFile(*img->GetImage(0, 0, 0), path.c_str());
+				}
+			}
 
 			result.textures.push_back(texture);
 		}

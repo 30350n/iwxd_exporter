@@ -1,18 +1,13 @@
 #pragma once
 
-#include "codmap.hpp"
+#include <DirectXTex.h>
 
-#define D3D9_IMAGE_FORMAT D3DXIFF_DDS
-#define D3D11_IMAGE_FORMAT D3DX11_IFF_DDS
-
-#define IMAGE_FORMAT_STRING ".dds"
-
-#define CUBEMAP_WIDTH 4096
-#define CUBEMAP_HEIGHT 2048
-
-namespace Image
+namespace image
 {
-#ifdef X86
+	extern void patchNormalmap(std::unique_ptr<DirectX::ScratchImage>& img);
+	extern std::unique_ptr<DirectX::ScratchImage> load_iwi(const std::filesystem::path& iwiPath);
+
+/*#ifdef X86
 	namespace D3D9
 	{
 		extern void exportImage(const std::string& filepath, const Codmap::Texture* texture);
@@ -28,5 +23,5 @@ namespace Image
 		extern void exportNormalmap(const std::string& filepath, const Codmap::Texture* texture);
 		//extern void exportCubeMapEqui(const std::string& filepath, const Codmap::Texture* texture);
 		//extern void exportCubeMap(const std::string& filepath, const Codmap::Texture* texture);
-	}
+	}*/
 }

@@ -1,6 +1,99 @@
 #include "stdafx.hpp"
 #include "image.hpp"
 
+namespace image
+{
+	std::map<uint8_t, DXGI_FORMAT> iwiFormat_to_ddsFormat =
+	{
+		{ 0x0B, DXGI_FORMAT_BC1_UNORM },
+		{ 0x0C, DXGI_FORMAT_BC2_UNORM },
+		{ 0x0D, DXGI_FORMAT_BC3_UNORM },
+		//{ 0x0E, DXGI_FORMAT_BC5_UNORM },
+	};
+
+	void patchNormalmap(std::unique_ptr<DirectX::ScratchImage>& img)
+	{
+		auto tempImg = std::make_unique<DirectX::ScratchImage>();
+
+		DirectX::TransformImage(*img->GetImage(0, 0, 0),
+			[](DirectX::XMVECTOR* outPixels, const DirectX::XMVECTOR* inPixels, size_t width, size_t y)
+			{
+				for (size_t x = 0; x < width; x++)
+				{
+					DirectX::XMVECTOR pixel = inPixels[x];
+					outPixels[x] = DirectX::XMVectorSet(DirectX::XMVectorGetW(pixel), DirectX::XMVectorGetY(pixel), 1.0f, 1.0f);
+				}
+			}, *tempImg);
+
+		img.reset(tempImg.release());
+	}
+
+	std::unique_ptr<DirectX::ScratchImage> load_iwi(const std::filesystem::path& iwiPath)
+	{
+		std::ifstream iwiFile(iwiPath, std::ifstream::binary);
+
+		iwiFile.seekg(0, iwiFile.end);
+		uint32_t iwiFileSize = (uint32_t)iwiFile.tellg();
+		iwiFile.seekg(0, iwiFile.beg);
+
+		char magic[3];
+		iwiFile.read(magic, 3);
+		uint8_t version = util::read<uint8_t>(iwiFile);
+
+		if (version != 6)
+		{
+			printf("iwi version: %d\n", version);
+		}
+
+		uint8_t format = util::read<uint8_t>(iwiFile);
+		uint8_t flags = util::read<uint8_t>(iwiFile);
+		uint16_t width = util::read<uint16_t>(iwiFile);
+		uint16_t height = util::read<uint16_t>(iwiFile);
+		uint16_t depth = util::read<uint16_t>(iwiFile);
+
+		auto it = iwiFormat_to_ddsFormat.find(format);
+		if (it == iwiFormat_to_ddsFormat.end())
+		{
+			printf("Unknown iwi format: 0x%02X\n", format);
+			return nullptr;
+		}
+
+		uint32_t mip1 = util::read<uint32_t>(iwiFile);
+		uint32_t mip2 = util::read<uint32_t>(iwiFile);
+		uint32_t mip3 = util::read<uint32_t>(iwiFile);
+		uint32_t mip4 = util::read<uint32_t>(iwiFile);
+
+		uint32_t dataStart = (mip1 == mip2 || mip1 == mip4) ? (uint32_t)iwiFile.tellg() : mip2;
+		uint32_t dataSize = iwiFileSize - dataStart;
+		uint8_t* data = new uint8_t[dataSize];
+		iwiFile.seekg(dataStart);
+		iwiFile.read((char*)data, dataSize);
+
+		iwiFile.close();
+
+		DirectX::Image img;
+		img.format = it->second;
+		img.width = width;
+		img.height = height;
+		img.pixels = data;
+		DirectX::ComputePitch(img.format, img.width, img.height, img.rowPitch, img.slicePitch);
+
+		auto result = std::make_unique<DirectX::ScratchImage>();
+		if (DirectX::IsCompressed(img.format))
+		{
+			DirectX::Decompress(img, DXGI_FORMAT_R8G8B8A8_UNORM, *result);
+		}
+		else
+		{
+			DirectX::Convert(img, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, *result);
+		}
+
+		delete[] img.pixels;
+
+		return result;
+	}
+}
+
 /*
 namespace Image
 {

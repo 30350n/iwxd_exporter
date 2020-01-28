@@ -1,6 +1,5 @@
 #include "stdafx.hpp"
-#include "image.hpp"
-//#include "codmap.hpp"
+#include "codmap.hpp"
 
 namespace Codmap
 {

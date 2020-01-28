@@ -2,7 +2,6 @@
 #include "../stdafx.hpp"
 #include "../memory.hpp"
 #include "../coddemo.hpp"
-#include "shared.hpp"
 #include "iw3.hpp"
 
 uintptr_t IW3::Dvar_FindVar_Address1;
@@ -32,6 +31,8 @@ std::string IW3::extension_map = "iw3m";
 
 bool IW3::init(HMODULE game_hModule)
 {
+	// find patterns
+
 	std::map<uintptr_t*, memory::pattern_t> patternMap =
 	{
 		{ &Dvar_FindVar_Address1, { 0x56B5D0, "56 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 19 8B 35 ?? ?? ?? ?? EB 03 8D 49 00 6A 00 FF D6 8B 0D ?? ?? ?? ?? 85 C9 75 F2 8B C7", 0 } },
@@ -77,9 +78,14 @@ bool IW3::init(HMODULE game_hModule)
 
 	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15A + 2;
 
+	// detour functions
+
 	CL_RunOncePerClientFrame_detour = memory::detourFunction((void*)CL_RunOncePerClientFrame_Address, 6, hkCL_RunOncePerClientFrame);
 	CG_CalcFov_detour = memory::detourFunction((void*)CG_CalcFov_Address, 6, hkCG_CalcFov);
 
+	// initialize asset handler, create directories
+
+	assetHandler.init();
 	std::filesystem::create_directories(textureDirectory);
 
 	// quality of life

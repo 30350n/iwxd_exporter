@@ -32,6 +32,34 @@ namespace util
 		file.write(string.c_str(), (std::streamsize)string.size() + 1);
 	}
 
+	template<typename T>
+	static T read(std::ifstream& file)
+	{
+		T result;
+		file.read((char*)&result, sizeof(T));
+		return result;
+	}
+
+	template<>
+	static std::string read(std::ifstream& file)
+	{
+		std::string result;
+		while (true)
+		{
+			char c;
+			file.read(&c, 1);
+
+			if (c == 0 || file.eof())
+			{
+				break;
+			}
+
+			result += c;
+		}
+		
+		return result;
+	}
+
 	class table
 	{
 		private:
