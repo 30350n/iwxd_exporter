@@ -1,6 +1,6 @@
-#include "../stdafx.hpp"
+#include "stdafx.hpp"
 #include "shared.hpp"
-#include "../zip/zip.h"
+#include "zip/zip.h"
 
 namespace shared
 {

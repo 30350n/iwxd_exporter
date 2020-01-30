@@ -5,6 +5,8 @@ using namespace math;
 
 namespace util
 {
+	const uint32_t MIB_IN_BYTES = 1048576;
+
 	extern std::string va(const char* fmt, ...);
 	extern std::string sanitized(const std::string& string);
 	
@@ -63,49 +65,43 @@ namespace util
 	class table
 	{
 		private:
-			std::map<std::string, size_t> data;
-			size_t size = 0;
+			std::vector<std::string> data;
 
 		public:
 			size_t insert(std::string key)
 			{
-				auto iter = this->data.find(key);
-
-				if (iter == this->data.end())
+				auto it = std::find(data.begin(), data.end(), key);
+				if (it == this->data.end())
 				{
-					this->data.insert(std::make_pair(key, size));
-					size++;
-
-					return size - 1;
+					this->data.push_back(key);
+					return this->data.size() - 1;
 				}
 				else
 				{
-					return iter->second;
+					return it - data.begin();
 				}
 			}
 
-			std::vector<std::string> getKeys()
+			std::string& operator[](size_t index)
 			{
-				typedef std::pair<std::string, size_t> map_element_t;
-
-				std::vector<map_element_t> sortedData;
-				sortedData.reserve(this->data.size());
-				std::copy(this->data.begin(), this->data.end(), std::back_inserter(sortedData));
-				std::sort(sortedData.begin(), sortedData.end(), [](map_element_t & a, map_element_t & b) { return a.second < b.second; });
-
-				std::vector<std::string> result;
-				for (auto element : sortedData)
-				{
-					result.push_back(element.first);
-				}
-
-				return result;
+				return data[index];
 			}
+
+			std::string operator[](size_t index) const
+			{
+				return data[index];
+			}
+
+			auto begin() { return this->data.begin(); }
+			auto begin() const { return this->data.begin(); }
+			auto end() { return this->data.end(); }
+			auto end() const { return this->data.end(); }
+
+			auto size() const { return this->data.size(); }
 
 			void clear()
 			{
 				this->data.clear();
-				this->size = 0;
 			}
 	};
 }

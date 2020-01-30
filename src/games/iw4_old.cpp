@@ -2,9 +2,9 @@
 #include "../stdafx.hpp"
 #include "../codmap.hpp"
 #include "../merge.hpp"
-#include "iw5.hpp"
+#include "iw4.hpp"
 
-namespace IW5
+namespace IW4
 {
 	const uint32_t HIGHEST_LOD = 0;
 
@@ -13,7 +13,7 @@ namespace IW5
 		{ TS_2D,			Codmap::TEXTURE_UNKNOWN },
 		{ TS_FUNCTION,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_COLOR_MAP,		Codmap::TEXTURE_COLOR },
-		{ TS_DETAIL_MAP,		Codmap::TEXTURE_UNKNOWN },
+		{ TS_UNUSED_1,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_UNUSED_2,		Codmap::TEXTURE_UNKNOWN },
 		{ TS_NORMAL_MAP,	Codmap::TEXTURE_NORMAL },
 		{ TS_UNUSED_3,		Codmap::TEXTURE_UNKNOWN },
@@ -35,13 +35,11 @@ namespace IW5
 		{ MAPTYPE_COUNT,	Codmap::MAP_NONE },
 	};
 
-	typedef void* (__cdecl * DB_FindXAssetHeader_t)(int type, const char* name, int one);
-	DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x4CA620;
+	typedef dvar_t* (__cdecl * Dvar_FindVar_t)(const char* dvar);
+	Dvar_FindVar_t Dvar_FindVar = (Dvar_FindVar_t)0x4D5390;
 
-	typedef dvar_t* (__cdecl * Dvar_FindVar_t)(const char* name);
-	Dvar_FindVar_t Dvar_FindVar = (Dvar_FindVar_t)0x5BDCC0;
-
-	std::uint32_t sunDataAddress = 0x96C320;
+	typedef void* (__cdecl * DB_FindXAssetHeader_t)(int type, char* name);
+	DB_FindXAssetHeader_t DB_FindXAssetHeader = (DB_FindXAssetHeader_t)0x407930;
 
 	void load(GfxWorld* gfxWorld, Codmap::World* outWorld);
 
@@ -56,7 +54,7 @@ namespace IW5
 			return;
 		}
 
-		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(0x15, util::va("maps/mp/%s.d3dbsp", mapname.c_str()), 1);
+		GfxWorld* gameWorld = (GfxWorld*)DB_FindXAssetHeader(0x15, util::va("maps/mp/%s.d3dbsp", mapname.c_str()));
 
 #ifdef DEBUG
 		printf("GfxWorld: %p\n", (void*)gameWorld);
@@ -77,12 +75,12 @@ namespace IW5
 
 	void load(GfxWorld* gfxWorld, Codmap::World* outWorld)
 	{
-		outWorld->game = Codmap::GameID::IW5;
+		outWorld->game = Codmap::GameID::IW4;
 		outWorld->name = gfxWorld->baseName;
 
-		outWorld->sky.sunIntensity = 1.0f;
-		memcpy(outWorld->sky.sunRotation, (void*)(sunDataAddress + 0x5C), sizeof(float) * 3);
-		memcpy(outWorld->sky.sunColor, (void*)(sunDataAddress + 0x50), sizeof(float) * 3);
+		//outWorld->sky.sunIntensity = 1.0f;
+		//memcpy(outWorld->sky.sunRotation, (void*)(sunDataAddress + 0x5C), sizeof(float) * 3);
+		//memcpy(outWorld->sky.sunColor, (void*)(sunDataAddress + 0x50), sizeof(float) * 3);
 
 		// materials
 
@@ -120,10 +118,11 @@ namespace IW5
 			for (uint8_t j = 0; j < materials[i]->textureCount; j++)
 			{
 #ifdef DEBUG
-				if (materials[i]->textureTable[j].semantic == TS_UNUSED_2 || 
-					materials[i]->textureTable[j].semantic == TS_UNUSED_3 || 
-					materials[i]->textureTable[j].semantic == TS_UNUSED_4 || 
-					materials[i]->textureTable[j].semantic == TS_UNUSED_5 || 
+				if (materials[i]->textureTable[j].semantic == TS_UNUSED_1 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_2 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_3 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_4 ||
+					materials[i]->textureTable[j].semantic == TS_UNUSED_5 ||
 					materials[i]->textureTable[j].semantic == TS_UNUSED_6)
 				{
 					printf("%s has unused semantic %i\n", materials[i]->textureTable[j].image->name, materials[i]->textureTable[j].semantic);
@@ -172,15 +171,15 @@ namespace IW5
 			outWorld->xmodels[i].name = xmodels[i]->name;
 
 			// surfaces
-			outWorld->xmodels[i].surfaces.resize(xmodels[i]->lods[HIGHEST_LOD].surfaces->xSurfacesCount);
-			for (uint16_t j = 0; j < xmodels[i]->lods[HIGHEST_LOD].surfaces->xSurfacesCount; j++)
+			outWorld->xmodels[i].surfaces.resize(xmodels[i]->lods[HIGHEST_LOD].surfaces->numSurfaces);
+			for (uint16_t j = 0; j < xmodels[i]->lods[HIGHEST_LOD].surfaces->numSurfaces; j++)
 			{
-				ModelSurface* surface = (ModelSurface*)DB_FindXAssetHeader(0x03, xmodels[i]->lods[HIGHEST_LOD].surfaces->name, 1);
+				XModelSurfs* surface = (XModelSurfs*)DB_FindXAssetHeader(0x03, xmodels[i]->lods[HIGHEST_LOD].surfaces->name);
 
 				// vertices
 
 				uint16_t surfaceIndex = j;
-				XSurface* inputSurface = &surface->xSurface[surfaceIndex];
+				XSurface* inputSurface = &surface->surfaces[surfaceIndex];
 
 				outWorld->xmodels[i].surfaces[surfaceIndex].vertices.resize(inputSurface->vertCount);
 				for (uint16_t k = 0; k < inputSurface->vertCount; k++)
@@ -202,9 +201,9 @@ namespace IW5
 				{
 					Codmap::Face face;
 
-					face.indices[0] = inputSurface->triIndices[k * 3 + 0];
-					face.indices[1] = inputSurface->triIndices[k * 3 + 1];
-					face.indices[2] = inputSurface->triIndices[k * 3 + 2];
+					face.indices[0] = inputSurface->indices[k * 3 + 0];
+					face.indices[1] = inputSurface->indices[k * 3 + 1];
+					face.indices[2] = inputSurface->indices[k * 3 + 2];
 
 					outWorld->xmodels[i].surfaces[j].faces[k] = face;
 				}

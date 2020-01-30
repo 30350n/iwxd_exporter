@@ -1,7 +1,11 @@
+// header
 uint64 timeStamp;
 uint8 formatVersion;
 uint64 hwID;
 uint8 gameID;
+
+// map data
+
 string name;
 
 // sky
@@ -26,7 +30,7 @@ materials
 	textures
 	{
 		string name;
-		uint8 textureType;
+		uint8 type;
 	}
 }
 
@@ -37,13 +41,14 @@ xmodels
 {
 	string name;
 	
-	uint32 surfaceCount;
+	uint16 surfaceCount;
+	surfaces
 	{
 		... // see "surfaces" below
 	}
 	
 	uint32 instanceCount;
-	instance
+	instances
 	{
 		float pos[3];
 		float rot[3];

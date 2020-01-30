@@ -41,6 +41,16 @@ namespace math
 		return result;
 	}
 
+	Vector2 Vector2::operator-(const Vector2& rhs) const
+	{
+		Vector2 result;
+
+		result.data[0] = this->data[0] - rhs.data[0];
+		result.data[1] = this->data[1] - rhs.data[1];
+
+		return result;
+	}
+
 	void Vector2::write(std::ofstream& file)
 	{
 		file.write(reinterpret_cast<char*>(&this->data), sizeof(this->data));
@@ -92,6 +102,24 @@ namespace math
 		result[2] = lhs[2] + rhs[2];
 
 		return result;
+	}
+
+	Vector3 Vector3::operator-(const Vector3& rhs) const
+	{
+		Vector3 result;
+
+		result.data[0] = this->data[0] - rhs.data[0];
+		result.data[1] = this->data[1] - rhs.data[1];
+		result.data[2] = this->data[2] - rhs.data[2];
+
+		return result;
+	}
+
+	bool Vector3::operator==(const Vector3& rhs) const
+	{
+		Vector3 diff = *this - rhs;
+		float distance = std::powf(diff.data[0], 2) + std::powf(diff.data[1], 2) + std::powf(diff.data[2], 2);
+		return distance < EQ_DIST_THRESHOLD;
 	}
 
 	void Vector3::write(std::ofstream& file)

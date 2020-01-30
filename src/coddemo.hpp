@@ -1,11 +1,14 @@
 #pragma once
 
 #include "image.hpp"
-
-#define DEMO_FORMATVERSION 6
+#include "shared.hpp"
 
 namespace coddemo
 {
+	const uint8_t FORMATVERSION = 6;
+	const std::filesystem::path MAIN_DIRECTORY = "recordings";
+	const std::filesystem::path TEXTURE_DIRECTORY = MAIN_DIRECTORY / "textures";
+
 	struct CameraFrame
 	{
 		float fov;
@@ -72,21 +75,10 @@ namespace coddemo
 		void write(std::ofstream& file);
 	};
 
-	enum TextureType
-	{
-		UNKNOWN,
-		COLOR,
-		NORMAL,
-		SPECULAR,
-		WATER,
-		HEIGHT,
-		OCCLUSION,
-	};
-
 	struct Texture
 	{
 		uint32_t nameIndex;
-		TextureType type;
+		shared::TextureType type;
 	};
 
 	struct Material
@@ -158,7 +150,7 @@ namespace coddemo
 
 	extern bool isRecording;
 	extern bool isWritingFrame;
-
+	
 	extern uint32_t frameTime;
 	extern size_t currentFrame;
 	extern std::array<Frame, 16> frameBuffer;
@@ -168,15 +160,9 @@ namespace coddemo
 	extern util::table stringTable;
 
 	template<typename COD>
-	std::string getDemoName()
+	bool record_start()
 	{
-		return util::sanitized(COD::demoName);
-	}
-
-	template<typename COD>
-	bool record_start(std::filesystem::path directory)
-	{
-		std::string demoName = getDemoName<COD>();
+		std::string demoName = shared::getDemoName<COD>();
 		if (demoName == "")
 		{
 			printf("Failed to start recording: Load a demo first!\n");
@@ -195,20 +181,29 @@ namespace coddemo
 
 		uint64_t timeStamp = std::time(nullptr);
 		std::ostringstream filename;
-		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::extension_demo;
-		outputFilePath = directory / filename.str();
+		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::EXTENSION_DEMO;
+		outputFilePath = COD::DIRECTORY / MAIN_DIRECTORY / filename.str();
+
+		std::filesystem::create_directories(outputFilePath.parent_path());
+		if (!std::filesystem::exists(outputFilePath.parent_path()))
+		{
+			printf("Failed to create directory: %s!\n", outputFilePath.parent_path().string().c_str());
+			printf("Failed to start recording!\n");
+			return false;
+		}
 
 		outputFile = std::ofstream(outputFilePath, std::ios::binary);
 
 		util::write(outputFile, timeStamp);
-		util::write(outputFile, (uint8_t)DEMO_FORMATVERSION);
+		util::write(outputFile, FORMATVERSION);
 
 		DWORD volumeSerial = 0;
 		GetVolumeInformation("c:\\", NULL, 0, &volumeSerial, NULL, NULL, NULL, 0);
 		util::write(outputFile, (uint64_t)(volumeSerial ^ 0x392855AB5FCDE32C));
 
-		util::write(outputFile, (uint8_t)COD::gameID);
+		util::write(outputFile, (uint8_t)COD::GAME_ID);
 		util::write(outputFile, (uint32_t)stringTable.insert(demoName));
+		util::write(outputFile, (uint32_t)stringTable.insert(shared::getMapName<COD>()));
 
 		currentFrame = 0;
 		isRecording = true;
@@ -237,18 +232,18 @@ namespace coddemo
 		{
 			Texture texture;
 
-			auto iter = COD::semanticToTextureType.find(material->textures[i].semantic);
-			if (iter == COD::semanticToTextureType.end())
+			auto it = COD::semanticToTextureType.find(material->textures[i].semantic);
+			if (it == COD::semanticToTextureType.end())
 			{
-				texture.type = TextureType::UNKNOWN;
+				texture.type = shared::TextureType::TT_UNKNOWN;
 			}
 			else
 			{
-				texture.type = iter->second;
+				texture.type = it->second;
 			}
 			
 			typename COD::GfxImage* gfxImage;
-			if (texture.type == TextureType::WATER)
+			if (texture.type == shared::TextureType::TT_WATER)
 			{
 				gfxImage = material->textures[i].info.water->map->image;
 			}
@@ -258,23 +253,6 @@ namespace coddemo
 			}
 			
 			texture.nameIndex = stringTable.insert(gfxImage->name);
-
-			std::filesystem::path path = COD::textureDirectory / (std::string(gfxImage->name) + ".tga");
-			if (!std::filesystem::is_regular_file(path))
-			{
-				std::filesystem::path tempPath = COD::assetHandler.getTempAsset("images/" + std::string(gfxImage->name) + ".iwi");
-				auto img = image::load_iwi(tempPath);
-
-				if (img)
-				{
-					if (texture.type == TextureType::NORMAL)
-					{
-						image::patchNormalmap(img);
-					}
-
-					DirectX::SaveToTGAFile(*img->GetImage(0, 0, 0), path.c_str());
-				}
-			}
 
 			result.textures.push_back(texture);
 		}
@@ -333,7 +311,11 @@ namespace coddemo
 				vertex.pos = xmodel->surfaces[i].verts[j].pos;
 				vertex.normal = COD::unpackPackedUnitVec(xmodel->surfaces[i].verts[j].normal);
 				vertex.uv = shared::unpackPackedTexCoords(xmodel->surfaces[i].verts[j].uv);
-				memcpy_s(vertex.color, sizeof(vertex.color), xmodel->surfaces[i].verts[j].color, sizeof(vertex.color));
+				
+				for (uint8_t k = 0; k < 4; k++)
+				{
+					vertex.color[k] = xmodel->surfaces[i].verts[j].color[k];
+				}
 
 				surface.vertices.push_back(vertex);
 			}
@@ -391,9 +373,9 @@ namespace coddemo
 			{
 				Triangle triangle;
 
-				triangle.indices[0] = xmodel->surfaces[i].triIndices[j * 3 + 0];
-				triangle.indices[1] = xmodel->surfaces[i].triIndices[j * 3 + 1];
-				triangle.indices[2] = xmodel->surfaces[i].triIndices[j * 3 + 2];
+				triangle.indices[0] = xmodel->surfaces[i].indices[j * 3 + 0];
+				triangle.indices[1] = xmodel->surfaces[i].indices[j * 3 + 1];
+				triangle.indices[2] = xmodel->surfaces[i].indices[j * 3 + 2];
 
 				surface.triangles.push_back(triangle);
 			}
@@ -422,29 +404,43 @@ namespace coddemo
 		}
 
 		util::write(outputFile, (uint8_t)0);
-
-		auto xmodelNames = xmodelNameTable.getKeys();
-		util::write(outputFile, (uint32_t)xmodelNames.size());
-		for (auto& xmodelName : xmodelNames)
+		
+		util::write(outputFile, (uint32_t)xmodelNameTable.size());
+		for (auto& xmodelName : xmodelNameTable)
 		{
 			getXModel<COD>(xmodelName).write(outputFile);
 		}
 
-		auto materialNames = materialNameTable.getKeys();
-		util::write(outputFile, (uint32_t)materialNames.size());
-		for (auto& materialName : materialNames)
+		std::unordered_set<shared::ExportImage> images;
+
+		util::write(outputFile, (uint32_t)materialNameTable.size());
+		for (auto& materialName : materialNameTable)
 		{
-			getMaterial<COD>(materialName).write(outputFile);
+			Material material = getMaterial<COD>(materialName);
+			material.write(outputFile);
+
+			for (auto& texture : material.textures)
+			{
+				shared::ExportOptions options = shared::ExportOptions::EO_NONE;
+				if (texture.type == shared::TextureType::TT_NORMAL)
+				{
+					options = shared::ExportOptions::EO_NORMAL;
+				}
+
+				images.insert({ stringTable[texture.nameIndex], options });
+			}
 		}
 
-		auto strings = stringTable.getKeys();
-		util::write(outputFile, (uint32_t)strings.size());
-		for (auto& string : strings)
+		util::write(outputFile, (uint32_t)stringTable.size());
+		for (auto& string : stringTable)
 		{
 			util::write(outputFile, string);
 		}
 
-		printf("\rRecording %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / 1048576.0f);
+		printf("\r                                                                               ");
+		printf("\rRecorded %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / (float)util::MIB_IN_BYTES);
+
+		shared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
 
 		outputFile.close();
 	}

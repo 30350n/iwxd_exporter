@@ -5,6 +5,11 @@ namespace image
 {
 	std::map<uint8_t, DXGI_FORMAT> iwiFormat_to_ddsFormat =
 	{
+		//{ 0x01, DXGI_FORMAT_R8G8B8A8_UNORM },
+		{ 0x02, DXGI_FORMAT_B8G8R8A8_UNORM },
+		//{ 0x03, DXGI_FORMAT_D16_UNORM },
+		//{ 0x04, DXGI_FORMAT_A8_UNORM },
+		//{ 0x05, DXGI_FORMAT_A8_UNORM },
 		{ 0x0B, DXGI_FORMAT_BC1_UNORM },
 		{ 0x0C, DXGI_FORMAT_BC2_UNORM },
 		{ 0x0D, DXGI_FORMAT_BC3_UNORM },
@@ -30,7 +35,7 @@ namespace image
 
 	std::unique_ptr<DirectX::ScratchImage> load_iwi(const std::filesystem::path& iwiPath)
 	{
-		std::ifstream iwiFile(iwiPath, std::ifstream::binary);
+		std::ifstream iwiFile(iwiPath, std::ios::binary);
 
 		iwiFile.seekg(0, iwiFile.end);
 		uint32_t iwiFileSize = (uint32_t)iwiFile.tellg();
@@ -55,6 +60,7 @@ namespace image
 		if (it == iwiFormat_to_ddsFormat.end())
 		{
 			printf("Unknown iwi format: 0x%02X\n", format);
+			iwiFile.close();
 			return nullptr;
 		}
 
@@ -65,11 +71,28 @@ namespace image
 
 		uint32_t dataStart = (mip1 == mip2 || mip1 == mip4) ? (uint32_t)iwiFile.tellg() : mip2;
 		uint32_t dataSize = iwiFileSize - dataStart;
+
 		uint8_t* data = new uint8_t[dataSize];
 		iwiFile.seekg(dataStart);
 		iwiFile.read((char*)data, dataSize);
 
 		iwiFile.close();
+
+		if (format == 0x2) // DirectXTex doesn't support 24bit pixel formats
+		{
+			uint8_t* newData = new uint8_t[dataSize / 3 * 4];
+
+			for (size_t i = 0; i < dataSize / 3; i++)
+			{
+				newData[i * 4 + 0] = data[i * 3 + 0];
+				newData[i * 4 + 1] = data[i * 3 + 1];
+				newData[i * 4 + 2] = data[i * 3 + 2];
+				newData[i * 4 + 3] = 255;
+			}
+
+			delete[] data;
+			data = newData;
+		}
 
 		DirectX::Image img;
 		img.format = it->second;

@@ -1,8 +1,13 @@
+// header
 uint64 timeStamp;
 uint8 formatVersion;
 uint64 hwID;
 uint8 gameID;
-uint32 nameIndex;
+
+// demo data
+
+uint32 demoNameIndex;
+uint32 mapNameIndex;
 
 frames
 {
@@ -81,7 +86,7 @@ xmodels
 			}
 		}
 		
-		uint32 triangleCount; // indexCount = triCount / 3
+		uint32 triangleCount;
 		triangles
 		{
 			uint16 index0;

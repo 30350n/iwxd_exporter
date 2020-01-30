@@ -1,61 +1,60 @@
 #include "stdafx.hpp"
-#include "codmap.hpp"
 #include "merge.hpp"
 
 namespace Merge
 {
-	inline bool compareVertices(Codmap::Vertex& vertex1, Codmap::Vertex& vertex2)
+	inline bool compareVertices(codmap::Vertex& vertex1, codmap::Vertex& vertex2)
 	{
-		return (memcmp(vertex1.pos, vertex2.pos, sizeof(float) * 3) == 0) && (memcmp(vertex1.normal, vertex2.normal, sizeof(float) * 3) == 0);
+		return vertex1.pos == vertex2.pos && vertex1.normal == vertex2.normal;
 	}
 
-	inline bool compareFaces(Codmap::Surface& surface1, Codmap::Surface& surface2, uint32_t face1, uint32_t face2)
+	inline bool comparetriangles(codmap::Surface& surface1, codmap::Surface& surface2, uint32_t face1, uint32_t face2)
 	{
-		return compareVertices(surface1.vertices[surface1.faces[face1].indices[0]], surface2.vertices[surface2.faces[face2].indices[0]]) &&
-			   compareVertices(surface1.vertices[surface1.faces[face1].indices[1]], surface2.vertices[surface2.faces[face2].indices[1]]) &&
-			   compareVertices(surface1.vertices[surface1.faces[face1].indices[2]], surface2.vertices[surface2.faces[face2].indices[2]]);
+		return compareVertices(surface1.vertices[surface1.triangles[face1].indices[0]], surface2.vertices[surface2.triangles[face2].indices[0]]) &&
+			   compareVertices(surface1.vertices[surface1.triangles[face1].indices[1]], surface2.vertices[surface2.triangles[face2].indices[1]]) &&
+			   compareVertices(surface1.vertices[surface1.triangles[face1].indices[2]], surface2.vertices[surface2.triangles[face2].indices[2]]);
 	}
 
-	void mergeFaces(Codmap::Surface& surface1, Codmap::Surface& surface2, uint32_t face1, uint32_t face2, Codmap::Surface& destSurface)
+	void mergetriangles(codmap::Surface& surface1, codmap::Surface& surface2, uint32_t face1, uint32_t face2, codmap::Surface& destSurface)
 	{
 		assert(surface1.materialCount + surface2.materialCount <= MAX_LAYERS);
 		
-		Codmap::Face newFace;
+		codmap::Triangle newTriangle;
 
 		for (uint32_t i = 0; i < 3; i++)
 		{
-			Codmap::Vertex newVertex;
+			codmap::Vertex newVertex;
 
-			memcpy(&newVertex, &surface1.vertices[surface1.faces[face1].indices[i]], sizeof(Codmap::Vertex));
-			memcpy(&newVertex.uvs[surface1.materialCount], &surface2.vertices[surface2.faces[face2].indices[i]].uvs, sizeof(Codmap::UV) * surface2.materialCount);
-			memcpy(&newVertex.colors[surface1.materialCount], &surface2.vertices[surface2.faces[face2].indices[i]].colors, sizeof(uint8_t) * 4 * surface2.materialCount);
+			memcpy(&newVertex, &surface1.vertices[surface1.triangles[face1].indices[i]], sizeof(codmap::Vertex));
+			memcpy(&newVertex.uvs[surface1.materialCount], &surface2.vertices[surface2.triangles[face2].indices[i]].uvs, sizeof(Vector2) * surface2.materialCount);
+			memcpy(&newVertex.colors[surface1.materialCount], &surface2.vertices[surface2.triangles[face2].indices[i]].colors, sizeof(uint8_t) * 4 * surface2.materialCount);
 
-			newFace.indices[i] = (uint32_t)destSurface.vertices.size();
+			newTriangle.indices[i] = (uint32_t)destSurface.vertices.size();
 
 			for (uint32_t j = 0; j < destSurface.vertices.size(); j++)
 			{
 				if (compareVertices(newVertex, destSurface.vertices[j]))
 				{
-					newFace.indices[i] = j;
+					newTriangle.indices[i] = j;
 					break;
 				}
 			}
 
-			if (newFace.indices[i] == destSurface.vertices.size())
+			if (newTriangle.indices[i] == destSurface.vertices.size())
 			{
 				destSurface.vertices.push_back(newVertex);
 			}
 		}
 
-		destSurface.faces.push_back(newFace);
+		destSurface.triangles.push_back(newTriangle);
 	}
 
-	void removeUnusedVertices(Codmap::Surface& surface)
+	void removeUnusedVertices(codmap::Surface& surface)
 	{
 		std::vector<bool> used;
 		used.resize(surface.vertices.size());
 
-		for (auto& face : surface.faces)
+		for (auto& face : surface.triangles)
 		{
 			used[face.indices[0]] = true;
 			used[face.indices[1]] = true;
@@ -83,7 +82,7 @@ namespace Merge
 			surface.vertices.erase(surface.vertices.begin() + index);
 		}
 
-		for (auto& face : surface.faces)
+		for (auto& face : surface.triangles)
 		{
 			face.indices[0] = indexRemap[face.indices[0]];
 			face.indices[1] = indexRemap[face.indices[1]];
@@ -91,73 +90,73 @@ namespace Merge
 		}
 	}
 
-	void generateAABB(Codmap::Surface& surface)
+	void generateAABB(codmap::Surface& surface)
 	{
-		memcpy(surface.aabb.maxs, surface.vertices[0].pos, sizeof(float) * 3);
-		memcpy(surface.aabb.mins, surface.vertices[0].pos, sizeof(float) * 3);
+		surface.aabb.max = surface.vertices[0].pos;
+		surface.aabb.min = surface.vertices[0].pos;
 
 		for (uint32_t i = 0; i < surface.vertices.size(); i++)
 		{
 			for (uint32_t j = 0; j < 3; j++)
 			{
-				surface.aabb.maxs[j] = max(surface.aabb.maxs[j], surface.vertices[i].pos[j]);
-				surface.aabb.mins[j] = min(surface.aabb.mins[j], surface.vertices[i].pos[j]);
+				surface.aabb.max[j] = max(surface.aabb.max[j], surface.vertices[i].pos[j]);
+				surface.aabb.min[j] = min(surface.aabb.min[j], surface.vertices[i].pos[j]);
 			}
 		}
 	}
 
-	bool intersect(Codmap::AABB& a, Codmap::AABB& b)
+	bool intersect(codmap::AABB& a, codmap::AABB& b)
 	{
-		return (a.mins[0] <= b.maxs[0] && a.maxs[0] >= b.mins[0]) &&
-			(a.mins[1] <= b.maxs[1] && a.maxs[1] >= b.mins[1]) &&
-			(a.mins[2] <= b.maxs[2] && a.maxs[2] >= b.mins[2]);
+		return (a.min[0] <= b.max[0] && a.max[0] >= b.min[0]) &&
+			(a.min[1] <= b.max[1] && a.max[1] >= b.min[1]) &&
+			(a.min[2] <= b.max[2] && a.max[2] >= b.min[2]);
 	}
 
-	void splitSurface(Codmap::Surface& surface, Codmap::Surface& result)
+	void splitSurface(codmap::Surface& surface, codmap::Surface& result)
 	{
 		result.materialCount = 1;
 
-		std::vector<uint32_t> removableFaces1;
+		std::vector<uint32_t> removabletriangles1;
 
-		for (uint32_t face1 = 0; face1 < surface.faces.size(); face1++)
+		for (uint32_t face1 = 0; face1 < surface.triangles.size(); face1++)
 		{
-			for (uint32_t face2 = face1 + 1; face2 < surface.faces.size(); face2++)
+			for (uint32_t face2 = face1 + 1; face2 < surface.triangles.size(); face2++)
 			{
-				if (compareFaces(surface, surface, face1, face2))
+				if (comparetriangles(surface, surface, face1, face2))
 				{
-					mergeFaces(surface, surface, face1, face2, result);
-					removableFaces1.push_back(face1);
+					mergetriangles(surface, surface, face1, face2, result);
+					removabletriangles1.push_back(face1);
 					break;
 				}
 			}
 		}
 
-		std::reverse(removableFaces1.begin(), removableFaces1.end());
+		std::reverse(removabletriangles1.begin(), removabletriangles1.end());
 
-		for (uint32_t i = 0; i < removableFaces1.size(); i++)
+		for (uint32_t i = 0; i < removabletriangles1.size(); i++)
 		{
-			surface.faces.erase(surface.faces.begin() + removableFaces1[i]);
+			surface.triangles.erase(surface.triangles.begin() + removabletriangles1[i]);
 		}
 	}
 
-	void mergeSurfaces(Codmap::Surface& surface1, Codmap::Surface& surface2, Codmap::Surface& result)
+	void mergesurfaces(codmap::Surface& surface1, codmap::Surface& surface2, codmap::Surface& result)
 	{
 		result.materialCount = surface1.materialCount + surface2.materialCount;
 		memcpy(result.materialIndices, surface1.materialIndices, sizeof(uint32_t) * surface1.materialCount);
 		memcpy(&result.materialIndices[surface1.materialCount], surface2.materialIndices, sizeof(uint32_t) * surface2.materialCount);
 
-		std::vector<uint32_t> removableFaces1;
+		std::vector<uint32_t> removabletriangles1;
 
-		for (uint32_t face1 = 0; face1 < surface1.faces.size(); face1++)
+		for (uint32_t face1 = 0; face1 < surface1.triangles.size(); face1++)
 		{
 			uint32_t matchedFace;
 			bool matched = false;
 
-			for (uint32_t face2 = 0; face2 < surface2.faces.size(); face2++)
+			for (uint32_t face2 = 0; face2 < surface2.triangles.size(); face2++)
 			{
-				if (compareFaces(surface1, surface2, face1, face2))
+				if (comparetriangles(surface1, surface2, face1, face2))
 				{
-					mergeFaces(surface1, surface2, face1, face2, result);
+					mergetriangles(surface1, surface2, face1, face2, result);
 
 					matchedFace = face2;
 					matched = true;
@@ -166,20 +165,20 @@ namespace Merge
 
 			if (matched)
 			{
-				removableFaces1.push_back(face1);
-				surface2.faces.erase(surface2.faces.begin() + matchedFace);
+				removabletriangles1.push_back(face1);
+				surface2.triangles.erase(surface2.triangles.begin() + matchedFace);
 			}
 		}
 
-		std::reverse(removableFaces1.begin(), removableFaces1.end());
+		std::reverse(removabletriangles1.begin(), removabletriangles1.end());
 
-		for (uint32_t i = 0; i < removableFaces1.size(); i++)
+		for (uint32_t i = 0; i < removabletriangles1.size(); i++)
 		{
-			surface1.faces.erase(surface1.faces.begin() + removableFaces1[i]);
+			surface1.triangles.erase(surface1.triangles.begin() + removabletriangles1[i]);
 		}
 	}
 
-	bool canBeMerged(Codmap::Surface& surface1, Codmap::Surface& surface2)
+	bool canBeMerged(codmap::Surface& surface1, codmap::Surface& surface2)
 	{
 		// check for same materials
 
@@ -206,24 +205,24 @@ namespace Merge
 		}
 	}
 
-	void mergeWorld(Codmap::World& world)
+	void mergeWorld(codmap::World& world)
 	{
 		// split surfaces
 
-		std::vector<Codmap::Surface> newSurfaces;
+		std::vector<codmap::Surface> newsurfaces;
 		for (uint32_t i = 0; i < world.surfaces.size(); i++)
 		{
-			Codmap::Surface newSurface;
+			codmap::Surface newSurface;
 			splitSurface(world.surfaces[i], newSurface);
 
 			if (newSurface.vertices.size() > 0)
 			{
 				std::string materialName = world.materials[world.surfaces[i].materialIndices[0]].name + "_2";
 
-				auto iterator = std::find_if(world.materials.begin(), world.materials.end(), [materialName](const Codmap::Material& material) { return material.name == materialName; });
-				if (iterator == world.materials.end())
+				auto it = std::find_if(world.materials.begin(), world.materials.end(), [materialName](const codmap::Material& material) { return material.name == materialName; });
+				if (it == world.materials.end())
 				{
-					Codmap::Material newMaterial = world.materials[world.surfaces[i].materialIndices[0]];
+					codmap::Material newMaterial = world.materials[world.surfaces[i].materialIndices[0]];
 					newMaterial.name += "_2";
 
 					newSurface.materialIndices[0] = (uint32_t)world.materials.size();
@@ -231,14 +230,14 @@ namespace Merge
 				}
 				else
 				{
-					newSurface.materialIndices[0] = (uint32_t)std::distance(world.materials.begin(), iterator);
+					newSurface.materialIndices[0] = (uint32_t)std::distance(world.materials.begin(), it);
 				}
 
-				newSurfaces.push_back(newSurface);
+				newsurfaces.push_back(newSurface);
 			}
 		}
 
-		for (Codmap::Surface surface : newSurfaces)
+		for (codmap::Surface surface : newsurfaces)
 		{
 			world.surfaces.push_back(surface);
 		}
@@ -258,14 +257,14 @@ namespace Merge
 		{
 			for (uint32_t j = i; j < surfaceCount; j++)
 			{
-				Codmap::Surface& surface1 = world.surfaces[i];
-				Codmap::Surface& surface2 = world.surfaces[j];
+				codmap::Surface& surface1 = world.surfaces[i];
+				codmap::Surface& surface2 = world.surfaces[j];
 
 				if (canBeMerged(surface1, surface2))
 				{
-					Codmap::Surface newSurface;
+					codmap::Surface newSurface;
 
-					mergeSurfaces(surface1, surface2, newSurface);
+					mergesurfaces(surface1, surface2, newSurface);
 
 					if (newSurface.vertices.size() > 0)
 					{
@@ -279,7 +278,7 @@ namespace Merge
 
 		// remove unused vertices
 
-		std::vector<uint32_t> emptySurfaces;
+		std::vector<uint32_t> emptysurfaces;
 
 		for (uint32_t i = 0; i < world.surfaces.size(); i++)
 		{
@@ -287,35 +286,35 @@ namespace Merge
 
 			if (world.surfaces[i].vertices.size() == 0)
 			{
-				emptySurfaces.push_back(i);
+				emptysurfaces.push_back(i);
 			}
 		}
 
-		std::reverse(emptySurfaces.begin(), emptySurfaces.end());
+		std::reverse(emptysurfaces.begin(), emptysurfaces.end());
 
-		for (uint32_t index : emptySurfaces)
+		for (uint32_t index : emptysurfaces)
 		{
 			world.surfaces.erase(world.surfaces.begin() + index);
 		}
 
 		// sort material indices
 
-		std::vector<Codmap::Surface*> allSurfaces;
+		std::vector<codmap::Surface*> allsurfaces;
 
 		for (uint32_t i = 0; i < world.surfaces.size(); i++)
 		{
-			allSurfaces.push_back(&world.surfaces[i]);
+			allsurfaces.push_back(&world.surfaces[i]);
 		}
 
 		for (uint32_t i = 0; i < world.xmodels.size(); i++)
 		{
 			for (uint32_t j = 0; j < world.xmodels[i].surfaces.size(); j++)
 			{
-				allSurfaces.push_back(&world.xmodels[i].surfaces[j]);
+				allsurfaces.push_back(&world.xmodels[i].surfaces[j]);
 			}
 		}
 
-		for (Codmap::Surface* surface : allSurfaces)
+		for (codmap::Surface* surface : allsurfaces)
 		{
 			std::sort(std::begin(surface->materialIndices), std::end(surface->materialIndices), 
 				[world](const uint32_t& a, const uint32_t& b)

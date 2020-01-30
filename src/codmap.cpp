@@ -1,67 +1,119 @@
 #include "stdafx.hpp"
 #include "codmap.hpp"
 
-namespace Codmap
+namespace codmap
 {
-	const std::string mapFolder = "COD3D\\maps\\";
-	const std::string textureFolder = "COD3D\\maps\\textures\\";
-	std::unordered_set<Texture*> textureSet;
-
-	void writeTexture(std::ofstream& file, Texture& texture)
+	void Texture::write(std::ofstream& file)
 	{
-		util::write(file, texture.name);
-		util::write(file, texture.textureType);
-		textureSet.insert(&texture);
+		util::write(file, this->name);
+		util::write(file, this->type);
 	}
 
-	void writeSurface(std::ofstream& file, Surface& surface)
+	void Material::write(std::ofstream& file)
+	{
+		util::write(file, this->name);
+		util::write(file, this->sortKey);
+		util::write(file, this->flags);
+
+		util::write(file, this->textureCount);
+		for (uint8_t i = 0; i < this->textureCount; i++)
+		{
+			this->textures[i].write(file);
+		}
+	}
+
+	void Surface::write(std::ofstream& file)
 	{
 		// materials
 
-		util::write(file, surface.materialCount);
-		for (uint8_t i = 0; i < surface.materialCount; i++)
+		util::write(file, this->materialCount);
+		for (auto& materialIndex : this->materialIndices)
 		{
-			util::write(file, surface.materialIndices[i]);
+			util::write(file, materialIndex);
 		}
 
 		// vertices
 
-		util::write(file, (uint32_t)surface.vertices.size());
-		for (size_t i = 0; i < surface.vertices.size(); i++)
+		util::write(file, (uint32_t)this->vertices.size());
+		for (auto& vertex : this->vertices)
 		{
-			util::write(file, surface.vertices[i].pos[0]);
-			util::write(file, surface.vertices[i].pos[1]);
-			util::write(file, surface.vertices[i].pos[2]);
+			vertex.pos.write(file);
+			vertex.normal.write(file);
 
-			util::write(file, surface.vertices[i].normal[0]);
-			util::write(file, surface.vertices[i].normal[1]);
-			util::write(file, surface.vertices[i].normal[2]);
-
-			util::write(file, surface.materialCount);
-			for (uint8_t j = 0; j < surface.materialCount; j++)
+			for (uint8_t i = 0; i < this->materialCount; i++)
 			{
-				util::write(file, surface.vertices[i].uvs[j].pos[0]);
-				util::write(file, surface.vertices[i].uvs[j].pos[1]);
+				vertex.uvs[i].write(file);
 
-				util::write(file, surface.vertices[i].colors[j][0]);
-				util::write(file, surface.vertices[i].colors[j][1]);
-				util::write(file, surface.vertices[i].colors[j][2]);
-				util::write(file, surface.vertices[i].colors[j][3]);
+				for (auto& channel : vertex.colors[i])
+				{
+					util::write(file, channel);
+				}
 			}
 		}
 
 		// faces
 
-		util::write(file, (uint32_t)surface.faces.size());
-		for (size_t i = 0; i < surface.faces.size(); i++)
+		util::write(file, (uint32_t)this->triangles.size());
+		for (auto& triangle : this->triangles)
 		{
-			util::write(file, surface.faces[i].indices[0]);
-			util::write(file, surface.faces[i].indices[1]);
-			util::write(file, surface.faces[i].indices[2]);
+			util::write(file, triangle.indices[0]);
+			util::write(file, triangle.indices[1]);
+			util::write(file, triangle.indices[2]);
 		}
 	}
 
-	void exportCodmap(World world)
+	void XModel::write(std::ofstream& file)
+	{
+		util::write(file, this->name);
+
+		util::write(file, (uint16_t)this->surfaces.size());
+		for (auto& surface : this->surfaces)
+		{
+			this->write(file);
+		}
+
+		util::write(file, (uint32_t)this->instances.size());
+		for (auto& instance : this->instances)
+		{
+			instance.pos.write(file);
+			instance.rot.write(file);
+			util::write(file, instance.scale);
+		}
+	}
+
+	void Sky::write(std::ofstream& file)
+	{
+		this->skyTexture.write(file);
+		this->sunColor.write(file);
+		util::write(file, sunIntensity);
+		this->sunRotation.write(file);
+	}
+
+	void World::write(std::ofstream& file)
+	{
+		util::write(file, this->name);
+		this->sky.write(file);
+
+		util::write(file, (uint32_t)this->materials.size());
+		for (auto& material : this->materials)
+		{
+			material.write(file);
+		}
+
+		util::write(file, (uint32_t)this->xmodels.size());
+		for (auto& xmodel : this->xmodels)
+		{
+			xmodel.write(file);
+		}
+
+		util::write(file, (uint32_t)this->surfaces.size());
+		for (auto& surface : this->surfaces)
+		{
+			surface.write(file);
+		}
+	}
+
+	/*void exportCodmap(World world)
 	{
 		printf("exporting...\n");
 
@@ -106,15 +158,7 @@ namespace Codmap
 		util::write(file, (uint32_t)world.materials.size());
 		for (size_t i = 0; i < world.materials.size(); i++)
 		{
-			util::write(file, world.materials[i].name);
-			util::write(file, world.materials[i].sortKey);
-			util::write(file, world.materials[i].bitFlags);
-
-			util::write(file, world.materials[i].textureCount);
-			for (uint8_t j = 0; j < world.materials[i].textureCount; j++)
-			{
-				writeTexture(file, world.materials[i].textures[j]);
-			}
+			
 		}
 
 		// xmodels
@@ -163,10 +207,10 @@ namespace Codmap
 
 		typedef void(*exportImage_t)(const std::string& filepath, const Codmap::Texture* texture);
 
-		/*exportImage_t exportImage;
+		exportImage_t exportImage;
 		exportImage_t exportNormalmap;
 		exportImage_t exportCubeMap;
-		exportImage_t exportCubeMapEqui;*/
+		exportImage_t exportCubeMapEqui;
 
 #ifdef UNDEFINED //X86
 		if (world.game == IW3 || world.game == IW4 || world.game == IW5)
@@ -218,5 +262,5 @@ namespace Codmap
 					break;
 			}
 		}
-	}
+	}*/
 };

@@ -2,6 +2,7 @@
 #include "../stdafx.hpp"
 #include "../memory.hpp"
 #include "../coddemo.hpp"
+#include "../codmap.hpp"
 #include "iw3.hpp"
 
 uintptr_t IW3::Dvar_FindVar_Address1;
@@ -23,11 +24,6 @@ IW3::refdef_t* IW3::refdef;
 IW3::clientinfo_t* IW3::clientInfo;
 IW3::cg_t* IW3::cg;
 char* IW3::demoName;
-
-std::filesystem::path IW3::directory = "IW3D\\recordings";
-std::filesystem::path IW3::textureDirectory = directory / "textures";
-std::string IW3::extension_demo = "iw3d";
-std::string IW3::extension_map = "iw3m";
 
 bool IW3::init(HMODULE game_hModule)
 {
@@ -83,10 +79,9 @@ bool IW3::init(HMODULE game_hModule)
 	CL_RunOncePerClientFrame_detour = memory::detourFunction((void*)CL_RunOncePerClientFrame_Address, 6, hkCL_RunOncePerClientFrame);
 	CG_CalcFov_detour = memory::detourFunction((void*)CG_CalcFov_Address, 6, hkCG_CalcFov);
 
-	// initialize asset handler, create directories
+	// initialize asset handler
 
 	assetHandler.init();
-	std::filesystem::create_directories(textureDirectory);
 
 	// quality of life
 
@@ -105,12 +100,17 @@ void IW3::cleanup()
 
 bool IW3::record_start()
 {
-	return coddemo::record_start<IW3>(directory);
+	return coddemo::record_start<IW3>();
 }
 
 void IW3::record_stop()
 {
 	coddemo::record_stop<IW3>();
+}
+
+void IW3::export_map(bool overwrite)
+{
+	codmap::exportMap<IW3>(overwrite);
 }
 
 void* IW3::CL_RunOncePerClientFrame_detour = 0;
@@ -265,12 +265,12 @@ void* IW3::DB_FindXAssetHeader(XAssetType type, std::string name)
 	return DB_FindXAssetHeader_Internal(type, name.c_str());
 }
 
-const std::map<IW3::SemanticName, coddemo::TextureType> IW3::semanticToTextureType =
+const std::map<IW3::SemanticName, shared::TextureType> IW3::semanticToTextureType =
 {
-	{ SemanticName::TS_COLOR_MAP, coddemo::TextureType::COLOR },
-	{ SemanticName::TS_NORMAL_MAP, coddemo::TextureType::NORMAL },
-	{ SemanticName::TS_SPECULAR_MAP, coddemo::TextureType::SPECULAR },
-	{ SemanticName::TS_WATER_MAP, coddemo::TextureType::WATER },
+	{ SemanticName::TS_COLOR_MAP, shared::TextureType::TT_COLOR },
+	{ SemanticName::TS_NORMAL_MAP, shared::TextureType::TT_NORMAL },
+	{ SemanticName::TS_SPECULAR_MAP, shared::TextureType::TT_SPECULAR },
+	{ SemanticName::TS_WATER_MAP, shared::TextureType::TT_WATER },
 };
 
 /*
@@ -469,9 +469,9 @@ void load(GfxWorld* gfxWorld, Codmap::World* outWorld)
 			{
 				Codmap::Face face;
 
-				face.indices[0] = inputSurface->triIndices[k * 3 + 0];
-				face.indices[1] = inputSurface->triIndices[k * 3 + 1];
-				face.indices[2] = inputSurface->triIndices[k * 3 + 2];
+				face.indices[0] = inputSurface->indices[k * 3 + 0];
+				face.indices[1] = inputSurface->indices[k * 3 + 1];
+				face.indices[2] = inputSurface->indices[k * 3 + 2];
 
 				outWorld->xmodels[i].surfaces[j].faces[k] = face;
 			}

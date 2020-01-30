@@ -2,13 +2,7 @@
 #include "codmap.hpp"
 #include "coddemo.hpp"
 
-#ifdef X86
 #include "games/iw3.hpp"
-#include "games/iw4.hpp"
-#include "games/iw5.hpp"
-#else
-#include "games/h1.hpp"
-#endif
 
 struct game_t
 {
@@ -17,11 +11,13 @@ struct game_t
 
 	std::function<bool()> record_start;
 	std::function<void()> record_stop;
+
+	std::function<void(bool)> export_map;
 };
 
 std::map<std::string, game_t> games
 {
-	{ "iw3mp.exe", { IW3::init, IW3::cleanup, IW3::record_start, IW3::record_stop } },
+	{ "iw3mp.exe", { IW3::init, IW3::cleanup, IW3::record_start, IW3::record_stop, IW3::export_map } },
 };
 
 HMODULE dll_hModule;
@@ -34,15 +30,17 @@ void c_quit();
 void c_kill();
 void c_help();
 void c_record();
-void c_map();
+void c_record_demo();
+void c_export_map();
 
 std::map<std::string, std::function<void()>> commands
 {
-	{ "quit", c_quit},
-	{ "kill", c_kill},
-	{ "help", c_help},
-	{ "record", c_record},
-	{ "map", c_map},
+	{ "quit", c_quit },
+	{ "kill", c_kill },
+	{ "help", c_help },
+	{ "record", c_record },
+	{ "record_demo", c_record_demo },
+	{ "export_map", c_export_map },
 };
 
 void mainloop()
@@ -136,6 +134,12 @@ void c_help()
 
 void c_record()
 {
+	c_record_demo();
+	game.export_map(false);
+}
+
+void c_record_demo()
+{
 	if (!game.record_start())
 	{
 		return;
@@ -148,13 +152,13 @@ void c_record()
 			break;
 		}
 	}
-	
+
 	game.record_stop();
 }
 
-void c_map()
+void c_export_map()
 {
-
+	game.export_map(true);
 }
 
 BOOL WINAPI DllMain(HMODULE hinstDLL, DWORD fdwReason, LPVOID lpReserved)

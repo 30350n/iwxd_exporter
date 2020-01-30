@@ -66,7 +66,7 @@ namespace IW5
 		std::uint8_t streamHandle;
 		std::uint8_t pad2[5];
 		std::int32_t unknown;
-		std::uint16_t* triIndices;
+		std::uint16_t* indices;
 		XSurfaceVertexInfo vertexInfo;
 		GfxPackedVertex* vertices;
 		std::int32_t vertListCount;

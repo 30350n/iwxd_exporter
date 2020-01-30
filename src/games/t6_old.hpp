@@ -301,7 +301,7 @@ namespace T6
 		uint16_t vertCount;					// 0x4
 		uint16_t triCount;					// 0x6
 		uint16_t firstVertex;				// 0x8
-		uint16_t* triIndices;				// 0x1C
+		uint16_t* indices;				// 0x1C
 		uint16_t vertexWeightCounts[4];		// 0x20
 		uint16_t* vertexWeights;			// 0x28
 		uint8_t* padding_0x2C[0x4];			// 0x2C

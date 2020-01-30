@@ -80,7 +80,7 @@ namespace IW4
 		std::uint16_t vertCount; // 0x2
 		std::uint16_t triCount; // 0x4
 		std::uint8_t pad_0x6[0x6]; // 0x6
-		std::uint16_t* triIndices; // 0xC
+		std::uint16_t* indices; // 0xC
 		std::uint8_t pad_0x10[0xC]; // 0x10
 		GfxPackedVertex* vertices; // 0x1C
 		std::int32_t vertListCount; // 0x20

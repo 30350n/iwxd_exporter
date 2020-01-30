@@ -254,9 +254,9 @@ namespace H1
 				{
 					Codmap::Face face;
 
-					face.indices[0] = surface->triIndices[k * 3 + 0];
-					face.indices[1] = surface->triIndices[k * 3 + 1];
-					face.indices[2] = surface->triIndices[k * 3 + 2];
+					face.indices[0] = surface->indices[k * 3 + 0];
+					face.indices[1] = surface->indices[k * 3 + 1];
+					face.indices[2] = surface->indices[k * 3 + 2];
 
 					outWorld->xmodels[i].surfaces[j].faces[k] = face;
 				}

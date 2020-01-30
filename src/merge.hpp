@@ -1,8 +1,10 @@
 #pragma once
 
+#include "codmap.hpp"
+
 #define USE_MERGE
 
 namespace Merge
 {
-	void mergeWorld(Codmap::World& world);
+	void mergeWorld(codmap::World& world);
 }

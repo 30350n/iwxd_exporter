@@ -3,6 +3,7 @@
 namespace math
 {
 	constexpr float PI = 3.14159265359f;
+	constexpr float EQ_DIST_THRESHOLD = 0.001f;
 
 	extern float degrees(const float rad);
 	extern float radians(const float deg);
@@ -23,6 +24,7 @@ namespace math
 		float operator[](unsigned int index) const;
 		float& operator[](unsigned int index);
 		friend Vector2 operator+(const Vector2& lhs, const Vector2& rhs);
+		Vector2 operator-(const Vector2& rhs) const;
 
 		void write(std::ofstream& file);
 	};
@@ -39,6 +41,8 @@ namespace math
 		float operator[](unsigned int index) const;
 		float& operator[](unsigned int index);
 		friend Vector3 operator+(const Vector3& lhs, const Vector3& rhs);
+		Vector3 operator-(const Vector3& rhs) const;
+		bool operator==(const Vector3& rhs) const;
 
 		void write(std::ofstream& file);
 	};
