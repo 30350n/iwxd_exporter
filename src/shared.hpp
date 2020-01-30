@@ -24,6 +24,7 @@ namespace shared
 	{
 		EO_NONE,
 		EO_NORMAL,
+		EO_CUBEMAP,
 	};
 
 	struct ExportImage
@@ -57,8 +58,13 @@ namespace shared
 			if (!std::filesystem::is_regular_file(path) || overwrite)
 			{
 				std::filesystem::path tempPath = COD::assetHandler.getTempAsset("images/" + eimage.name + ".iwi");
-				auto img = image::load_iwi(tempPath);
+				if (tempPath == "")
+				{
+					printf("Failed to export %s.iwi\n", eimage.name.c_str());
+					continue;
+				}
 
+				auto img = image::load_iwi(tempPath);
 				if (!img || !img->GetPixels())
 				{
 					printf("Failed to load %s.iwi\n", eimage.name.c_str());
@@ -71,6 +77,10 @@ namespace shared
 					{
 						case ExportOptions::EO_NORMAL: 
 							image::patchNormalmap(img);
+							break;
+
+						case ExportOptions::EO_CUBEMAP:
+							image::patchCubemap(img);
 							break;
 					}
 

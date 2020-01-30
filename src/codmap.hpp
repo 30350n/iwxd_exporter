@@ -22,6 +22,8 @@ namespace codmap
 		std::string name;
 		shared::TextureType type;
 
+		bool isCubemap;
+
 		void write(std::ofstream& file);
 	};
 
@@ -107,14 +109,6 @@ namespace codmap
 	};
 
 	template<typename COD>
-	Texture getTexture(typename COD::GfxImage* gfxImage)
-	{
-		Texture result;
-
-		return result;
-	}
-
-	template<typename COD>
 	World getWorld(std::string name)
 	{
 		World result;
@@ -123,7 +117,10 @@ namespace codmap
 
 		result.name = name;
 
-		result.sky.skyTexture = getTexture<COD>(gfxWorld->skyImage);
+		result.sky.skyTexture.name = gfxWorld->skyImage->name;
+		result.sky.skyTexture.type = shared::TextureType::TT_COLOR;
+		result.sky.skyTexture.isCubemap = true;
+
 		result.sky.sunColor = gfxWorld->sunParams.sunColor;
 		result.sky.sunIntensity = gfxWorld->sunParams.sunIntensity;
 		result.sky.sunRotation = gfxWorld->sunParams.sunRotation;
@@ -315,6 +312,7 @@ namespace codmap
 				}
 
 				material.textures[i].name = gfxImage->name;
+				material.textures[i].isCubemap = gfxImage->mapType == COD::MapType::MAPTYPE_CUBE;
 			}
 
 			result.materials.push_back(material);
@@ -355,11 +353,7 @@ namespace codmap
 		uint64_t timeStamp = std::time(nullptr);
 		util::write(outputFile, timeStamp);
 		util::write(outputFile, FORMATVERSION);
-
-		DWORD volumeSerial = 0;
-		GetVolumeInformation("c:\\", NULL, 0, &volumeSerial, NULL, NULL, NULL, 0);
-		util::write(outputFile, (uint64_t)(volumeSerial ^ 0x392855AB5FCDE32C));
-
+		util::write(outputFile, util::getHWID());
 		util::write(outputFile, (uint8_t)COD::GAME_ID);
 
 		World world = getWorld<COD>(mapName);
@@ -368,6 +362,7 @@ namespace codmap
 		printf("Exported %s [%6.1f MiB]\n", outputFileName.c_str(), outputFile.tellp() / (float)util::MIB_IN_BYTES);
 
 		std::unordered_set<shared::ExportImage> images;
+		images.insert({ world.sky.skyTexture.name, shared::ExportOptions::EO_CUBEMAP });
 		for (auto& material : world.materials)
 		{
 			for (uint8_t i = 0; i < material.textureCount; i++)
@@ -376,6 +371,10 @@ namespace codmap
 				if (material.textures[i].type == shared::TextureType::TT_NORMAL)
 				{
 					options = shared::ExportOptions::EO_NORMAL;
+				}
+				if (material.textures[i].isCubemap)
+				{
+					options = shared::ExportOptions::EO_CUBEMAP;
 				}
 
 				images.insert({ material.textures[i].name, options });

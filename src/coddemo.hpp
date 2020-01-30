@@ -196,12 +196,9 @@ namespace coddemo
 
 		util::write(outputFile, timeStamp);
 		util::write(outputFile, FORMATVERSION);
-
-		DWORD volumeSerial = 0;
-		GetVolumeInformation("c:\\", NULL, 0, &volumeSerial, NULL, NULL, NULL, 0);
-		util::write(outputFile, (uint64_t)(volumeSerial ^ 0x392855AB5FCDE32C));
-
+		util::write(outputFile, util::getHWID());
 		util::write(outputFile, (uint8_t)COD::GAME_ID);
+
 		util::write(outputFile, (uint32_t)stringTable.insert(demoName));
 		util::write(outputFile, (uint32_t)stringTable.insert(shared::getMapName<COD>()));
 
@@ -489,37 +486,37 @@ namespace coddemo
 
 					switch (centity->type)
 					{
-					case COD::EntityType::ENTTYPE_PLAYER:
-						entity.nameIndex = stringTable.insert(util::va("player_%s", COD::clientInfo[entityID].name));
-						entity.type = EntityType::PLAYER;
-						break;
+						case COD::EntityType::ENTTYPE_PLAYER:
+							entity.nameIndex = stringTable.insert("player_%s" + util::sanitized(COD::clientInfo[entityID].name));
+							entity.type = EntityType::PLAYER;
+							break;
 
-					case COD::EntityType::ENTTYPE_CORPSE:
-						entity.nameIndex = stringTable.insert(util::va("corpse_%s", COD::clientInfo[centity->parentEntity].name));
-						entity.type = EntityType::CORPSE;
-						break;
+						case COD::EntityType::ENTTYPE_CORPSE:
+							entity.nameIndex = stringTable.insert("corpse_%s" + util::sanitized(COD::clientInfo[centity->parentEntity].name));
+							entity.type = EntityType::CORPSE;
+							break;
 
-					case COD::EntityType::ENTTYPE_WEAPON:
-						entity.nameIndex = stringTable.insert(util::va("weapon_%04i", entityID));
-						entity.type = EntityType::WEAPON;
-						break;
+						case COD::EntityType::ENTTYPE_WEAPON:
+							entity.nameIndex = stringTable.insert(util::va("weapon_%04i", entityID));
+							entity.type = EntityType::WEAPON;
+							break;
 
-					case COD::EntityType::ENTTYPE_PROJECTILE:
-						entity.nameIndex = stringTable.insert(util::va("projectile_%04i", entityID));
-						entity.type = EntityType::PROJECTILE;
-						break;
+						case COD::EntityType::ENTTYPE_PROJECTILE:
+							entity.nameIndex = stringTable.insert(util::va("projectile_%04i", entityID));
+							entity.type = EntityType::PROJECTILE;
+							break;
 
-					case COD::EntityType::ENTTYPE_PROP:
-						entity.nameIndex = stringTable.insert(util::va("prop_%04i", entityID));
-						entity.type = EntityType::PROP;
-						break;
+						case COD::EntityType::ENTTYPE_PROP:
+							entity.nameIndex = stringTable.insert(util::va("prop_%04i", entityID));
+							entity.type = EntityType::PROP;
+							break;
 
-					case COD::EntityType::ENTTYPE_INVALID:
-						continue;
+						case COD::EntityType::ENTTYPE_INVALID:
+							continue;
 
-					default:
-						//printf("unknown entity type %i", centity->type);
-						continue;
+						default:
+							//printf("unknown entity type %i", centity->type);
+							continue;
 					}
 				}
 

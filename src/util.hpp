@@ -21,6 +21,8 @@ namespace util
 	extern bool pointerCompare(const void* a, const void* b);
 	extern float half2float(const uint16_t s);
 
+	extern inline uint64_t getHWID();
+
 	template<typename T>
 	static void write(std::ofstream& file, T value)
 	{
@@ -30,7 +32,6 @@ namespace util
 	template<>
 	static void write(std::ofstream& file, std::string string)
 	{
-		string = sanitized(string);
 		file.write(string.c_str(), (std::streamsize)string.size() + 1);
 	}
 

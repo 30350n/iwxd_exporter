@@ -125,4 +125,11 @@ namespace util
 
 		return reinterpret_cast<float&>(t1);
 	}
+
+	uint64_t getHWID()
+	{
+		DWORD volumeSerial = 0;
+		GetVolumeInformation("c:\\", nullptr, 0, &volumeSerial, nullptr, nullptr, nullptr, 0);
+		return (uint64_t)(volumeSerial ^ 0x392855AB5FCDE32C);
+	}
 }
