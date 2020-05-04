@@ -51,6 +51,13 @@ namespace math
 		return result;
 	}
 
+	bool Vector2::operator==(const Vector2& rhs) const
+	{
+		Vector2 diff = *this - rhs;
+		float distance = std::powf(diff.data[0], 2) + std::powf(diff.data[1], 2);
+		return distance < EQ_DIST_THRESHOLD;
+	}
+
 	void Vector2::write(std::ofstream& file)
 	{
 		file.write(reinterpret_cast<char*>(&this->data), sizeof(this->data));

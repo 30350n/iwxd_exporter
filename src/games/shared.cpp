@@ -1,6 +1,6 @@
-#include "stdafx.hpp"
+#include "../stdafx.hpp"
 #include "shared.hpp"
-#include "zip/zip.h"
+#include "../zip/zip.h"
 
 namespace shared
 {
@@ -8,7 +8,7 @@ namespace shared
 	{
 		Vector2 result;
 
-		uint16_t* data = (uint16_t*)&packed;
+		uint16_t* data = (uint16_t*)& packed;
 
 		result[0] = util::half2float(data[1]);
 		result[1] = 1.0f - util::half2float(data[0]);
@@ -75,7 +75,7 @@ namespace shared
 			if (entry.is_regular_file() && entry.path().extension() == ".iwd")
 			{
 				std::filesystem::path iwd_path = entry.path();
-				if (zip_t* iwd = zip_open(iwd_path.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
+				if (zip_t * iwd = zip_open(iwd_path.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
 				{
 					iwds.push_back(iwd_path);
 
@@ -94,19 +94,19 @@ namespace shared
 		return true;
 	}
 
-	bool iwd_handler::exists(const std::string& assetPath)
+	bool iwd_handler::exists(const std::string & assetPath)
 	{
 		return assetMap.find(assetPath) != assetMap.end();
 	}
 
-	std::filesystem::path iwd_handler::getTempAsset(const std::string& assetPath)
+	std::filesystem::path iwd_handler::getTempAsset(const std::string & assetPath)
 	{
 		std::filesystem::path result = "";
 
 		auto it = assetMap.find(assetPath);
 		if (it != assetMap.end())
 		{
-			if (zip_t* iwd = zip_open(iwds[it->second].string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
+			if (zip_t * iwd = zip_open(iwds[it->second].string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
 			{
 				std::string filename = "iwxd_tmp" + std::filesystem::path(assetPath).extension().string();
 				result = std::filesystem::temp_directory_path() / filename;

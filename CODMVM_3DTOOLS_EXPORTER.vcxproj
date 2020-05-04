@@ -24,7 +24,8 @@
     <ClCompile Include="src\games\iw3.cpp" />
     <ClCompile Include="src\games\iw4_old.cpp" />
     <ClCompile Include="src\games\iw5_old.cpp" />
-    <ClCompile Include="src\shared.cpp" />
+    <ClCompile Include="src\codshared.cpp" />
+    <ClCompile Include="src\games\shared.cpp" />
     <ClCompile Include="src\games\t6_old.cpp" />
     <ClCompile Include="src\image.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -42,7 +43,8 @@
     <ClCompile Include="src\codmap.cpp" />
     <ClInclude Include="src\games\iw4_old.hpp" />
     <ClInclude Include="src\games\iw5_old.hpp" />
-    <ClInclude Include="src\shared.hpp" />
+    <ClInclude Include="src\codshared.hpp" />
+    <ClInclude Include="src\games\shared.hpp" />
     <ClInclude Include="src\games\t6_old.hpp" />
     <ClInclude Include="src\image.hpp" />
     <ClInclude Include="src\math.hpp" />

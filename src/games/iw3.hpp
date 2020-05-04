@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../shared.hpp"
+#include "shared.hpp"
 
 struct IW3
 {
@@ -12,7 +12,7 @@ struct IW3
 
 	static void export_map(bool overwrite=false);
 
-	static const shared::GameID GAME_ID = shared::GameID::IW3;
+	static const codshared::GameID GAME_ID = codshared::GameID::IW3;
 	static const uint32_t ENTITY_COUNT = 4096;
 	static const uint32_t HIGHEST_LOD = 0;
 
@@ -61,7 +61,7 @@ struct IW3
 
 	// main template requirements
 
-	static const std::map<SemanticName, shared::TextureType> semanticToTextureType;
+	static const std::map<SemanticName, codshared::TextureType> semanticToTextureType;
 
 	static float cameraFov;
 	static float getCameraFov();
@@ -394,7 +394,7 @@ struct IW3
 	struct Material
 	{
 		const char* name;                               // 0x0
-		uint8_t flags;                                  // 0x4
+		uint8_t shitFlags;                              // 0x4
 		uint8_t sortKey;                                // 0x5
 		uint8_t unknown_0x6[0xA];                       // 0x6
 		uint32_t surfaceTypeBits;                       // 0x10

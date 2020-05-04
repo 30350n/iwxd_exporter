@@ -25,6 +25,7 @@ namespace math
 		float& operator[](unsigned int index);
 		friend Vector2 operator+(const Vector2& lhs, const Vector2& rhs);
 		Vector2 operator-(const Vector2& rhs) const;
+		bool operator==(const Vector2& rhs) const;
 
 		void write(std::ofstream& file);
 	};

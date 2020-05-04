@@ -97,21 +97,6 @@ void IW3::cleanup()
 	memory::restoreFunction((void*)CG_CalcFov_Address, 6, CG_CalcFov_detour);
 }
 
-bool IW3::record_start()
-{
-	return coddemo::record_start<IW3>();
-}
-
-void IW3::record_stop()
-{
-	coddemo::record_stop<IW3>();
-}
-
-void IW3::export_map(bool overwrite)
-{
-	codmap::exportMap<IW3>(overwrite);
-}
-
 void* IW3::CL_RunOncePerClientFrame_detour = 0;
 __declspec(naked) void IW3::hkCL_RunOncePerClientFrame()
 {
@@ -264,10 +249,10 @@ void* IW3::DB_FindXAssetHeader(XAssetType type, std::string name)
 	return DB_FindXAssetHeader_Internal(type, name.c_str());
 }
 
-const std::map<IW3::SemanticName, shared::TextureType> IW3::semanticToTextureType =
+const std::map<IW3::SemanticName, codshared::TextureType> IW3::semanticToTextureType =
 {
-	{ SemanticName::TS_COLOR_MAP, shared::TextureType::TT_COLOR },
-	{ SemanticName::TS_NORMAL_MAP, shared::TextureType::TT_NORMAL },
-	{ SemanticName::TS_SPECULAR_MAP, shared::TextureType::TT_SPECULAR },
-	{ SemanticName::TS_WATER_MAP, shared::TextureType::TT_WATER },
+	{ SemanticName::TS_COLOR_MAP, codshared::TextureType::TT_COLOR },
+	{ SemanticName::TS_NORMAL_MAP, codshared::TextureType::TT_NORMAL },
+	{ SemanticName::TS_SPECULAR_MAP, codshared::TextureType::TT_SPECULAR },
+	{ SemanticName::TS_WATER_MAP, codshared::TextureType::TT_WATER },
 };

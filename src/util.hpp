@@ -105,4 +105,73 @@ namespace util
 				this->data.clear();
 			}
 	};
+
+	const size_t progress_bar_length = 40;
+	const size_t progress_bar_name_length = 24;
+
+	class progress_bar
+	{
+		private:
+			size_t progress;
+			size_t goal;
+			size_t updateStep;
+
+			std::string name;
+			bool isHidden;
+
+		public:
+			progress_bar(size_t goal, std::string name)
+			{
+				this->progress = 0;
+				this->goal = goal;
+				this->updateStep = max(this->goal / 100, 1);
+
+				this->name = name;
+				this->name.insert(this->name.end(), progress_bar_name_length - this->name.size(), ' ');
+				this->isHidden = false;
+			}
+
+			void update()
+			{
+				float t = (float)progress / (float)goal;
+				std::string bar = "";
+				for (size_t i = 0; i < progress_bar_length; i++)
+				{
+					if ((float)i / (float)progress_bar_length < t)
+					{
+						bar += '#';
+					}
+					else
+					{
+						bar += ' ';
+					}
+				}
+
+				printf("\r    %s [%s] (%3d%%)  ", this->name.c_str(), bar.c_str(), min((int)(t * 100), 100));
+			}
+
+			void hide()
+			{
+				this->isHidden = true;
+			}
+
+			void end()
+			{
+				if (!this->isHidden)
+				{
+					printf("\r                                                                               ");
+					printf("\r");
+				}
+			}
+
+			progress_bar operator++(int)
+			{
+				if (this->progress++ % this->updateStep == 0 && !this->isHidden)
+				{
+					this->update();
+				}
+
+				return *this;
+			}
+	};
 }

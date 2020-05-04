@@ -1,7 +1,8 @@
 #pragma once
 
 #include "image.hpp"
-#include "shared.hpp"
+#include "codshared.hpp"
+#include "merge.hpp"
 
 namespace coddemo
 {
@@ -18,7 +19,7 @@ namespace coddemo
 		void write(std::ofstream& file);
 	};
 
-	enum EntityType : uint8_t
+	enum EntityType:uint8_t
 	{
 		POV,
 		PLAYER,
@@ -60,7 +61,7 @@ namespace coddemo
 		EntityType type;
 
 		Vector3 pos;
-		Vector3 rot;
+		Vector3 rot; //TODO make this quaternion
 
 		std::vector<ModelFrame> models;
 
@@ -71,76 +72,6 @@ namespace coddemo
 	{
 		CameraFrame camera;
 		std::vector<EntityFrame> entities;
-
-		void write(std::ofstream& file);
-	};
-
-	struct Texture
-	{
-		uint32_t nameIndex;
-		shared::TextureType type;
-	};
-
-	struct Material
-	{
-		uint32_t nameIndex;
-		uint8_t sortKey;
-		uint32_t flags;
-
-		std::vector<Texture> textures;
-
-		void write(std::ofstream& file);
-	};
-
-	struct Bone
-	{
-		uint32_t nameIndex;
-		int16_t parent;
-		Vector3 pos;
-		Vector3 rot;
-
-		void write(std::ofstream& file);
-	};
-
-	struct BoneWeight
-	{
-		uint16_t boneIndex;
-		float weight;
-	};
-
-	struct Vertex
-	{
-		Vector3 pos;
-		Vector3 normal;
-		Vector2 uv;
-		uint8_t color[4];
-
-		std::vector<BoneWeight> boneWeights;
-
-		void write(std::ofstream& file);
-	};
-
-	struct Triangle
-	{
-		uint16_t indices[3];
-	};
-
-	struct Surface
-	{
-		uint32_t materialIndex;
-		
-		std::vector<Vertex> vertices;
-		std::vector<Triangle> triangles;
-
-		void write(std::ofstream& file);
-	};
-
-	struct XModel
-	{
-		uint32_t nameIndex;
-
-		std::vector<Bone> bones;
-		std::vector<Surface> surfaces;
 
 		void write(std::ofstream& file);
 	};
@@ -162,7 +93,7 @@ namespace coddemo
 	template<typename COD>
 	bool record_start()
 	{
-		std::string demoName = shared::getDemoName<COD>();
+		std::string demoName = codshared::getDemoName<COD>();
 		if (demoName == "")
 		{
 			printf("Failed to start recording: Load a demo first!\n");
@@ -200,7 +131,7 @@ namespace coddemo
 		util::write(outputFile, (uint8_t)COD::GAME_ID);
 
 		util::write(outputFile, (uint32_t)stringTable.insert(demoName));
-		util::write(outputFile, (uint32_t)stringTable.insert(shared::getMapName<COD>()));
+		util::write(outputFile, (uint32_t)stringTable.insert(codshared::getMapName<COD>() + "." + COD::EXTENSION_MAP));
 
 		currentFrame = 0;
 		isRecording = true;
@@ -209,182 +140,7 @@ namespace coddemo
 	}
 
 	template<typename COD>
-	Material getMaterial(std::string name)
-	{
-		auto material = (typename COD::Material*)COD::DB_FindXAssetHeader(COD::XAssetType::MATERIAL, name);
-		Material result;
-
-		if (!material)
-		{
-			printf("Failed to load %s\n", name.c_str());
-			return result;
-		}
-
-		result.nameIndex = stringTable.insert(name);
-		result.sortKey = material->sortKey;
-		result.flags = material->flags;
-
-		result.textures.reserve(material->textureCount);
-		for (auto i = decltype(material->textureCount){0}; i < material->textureCount; i++)
-		{
-			Texture texture;
-
-			auto it = COD::semanticToTextureType.find(material->textures[i].semantic);
-			if (it == COD::semanticToTextureType.end())
-			{
-				texture.type = shared::TextureType::TT_UNKNOWN;
-			}
-			else
-			{
-				texture.type = it->second;
-			}
-			
-			typename COD::GfxImage* gfxImage;
-			if (texture.type == shared::TextureType::TT_WATER)
-			{
-				gfxImage = material->textures[i].info.water->map->image;
-			}
-			else
-			{
-				gfxImage = material->textures[i].info.image;
-			}
-			
-			texture.nameIndex = stringTable.insert(gfxImage->name);
-
-			result.textures.push_back(texture);
-		}
-
-		return result;
-	}
-
-	template<typename COD>
-	XModel getXModel(std::string name)
-	{
-		auto xmodel = (typename COD::XModel*)COD::DB_FindXAssetHeader(COD::XAssetType::XMODEL, name);
-		XModel result;
-
-		if (!xmodel)
-		{
-			printf("Failed to load %s\n", name.c_str());
-			return result;
-		}
-
-		result.nameIndex = stringTable.insert(name);
-
-		result.bones.reserve(xmodel->boneCount);
-		for (auto i = decltype(xmodel->boneCount){0}; i < xmodel->boneCount; i++)
-		{
-			Bone bone;
-
-			std::string boneName = COD::SL_ConvertToString(xmodel->boneNames[i]);
-			if (boneName.empty())
-			{
-				boneName = (i == 0) ? "tag_origin" : "tag_" + std::to_string(i);
-			}
-			bone.nameIndex = stringTable.insert(boneName);
-
-			bone.parent = i < xmodel->rootBoneCount ? i - 1 : i - xmodel->parentList[i - xmodel->rootBoneCount];
-
-			bone.pos = xmodel->baseMats[i].pos;
-			bone.rot = util::quaternionToEulerXModelBone(xmodel->baseMats[i].rot);
-
-			result.bones.push_back(bone);
-		}
-
-		auto surfaceCount = xmodel->lodInfo[COD::HIGHEST_LOD].surfaceCount;
-		result.surfaces.reserve(surfaceCount);
-		for (auto i = decltype(surfaceCount){0}; i < surfaceCount; i++)
-		{
-			Surface surface;
-
-			surface.materialIndex = materialNameTable.insert(xmodel->materials[i]->name);
-
-			auto vertexCount = xmodel->surfaces[i].vertCount;
-			surface.vertices.reserve(vertexCount);
-			for (auto j = decltype(vertexCount){0}; j < vertexCount; j++)
-			{
-				Vertex vertex;
-
-				vertex.pos = xmodel->surfaces[i].verts[j].pos;
-				vertex.normal = COD::unpackPackedUnitVec(xmodel->surfaces[i].verts[j].normal);
-				vertex.uv = shared::unpackPackedTexCoords(xmodel->surfaces[i].verts[j].uv);
-				
-				for (uint8_t k = 0; k < 4; k++)
-				{
-					vertex.color[k] = xmodel->surfaces[i].verts[j].color[k];
-				}
-
-				surface.vertices.push_back(vertex);
-			}
-
-			size_t vertexIndex = 0;
-			auto vertListCount = xmodel->surfaces[i].vertListCount;
-			for (auto j = decltype(vertListCount){0}; j < vertListCount; j++)
-			{
-				auto vertCount = xmodel->surfaces[i].vertList[j].vertCount;
-				for (auto k = decltype(vertCount){0}; k < vertCount; k++)
-				{
-					BoneWeight weight;
-
-					weight.boneIndex = xmodel->surfaces[i].vertList[j].boneOffset / 64;
-					weight.weight = 1.0f;
-
-					surface.vertices[vertexIndex].boneWeights.push_back(weight);
-
-					vertexIndex++;
-				}
-			}
-
-			uint16_t weigthDataIndex = 0;
-			auto blendBonesMax = sizeof(xmodel->surfaces[i].weightCounts) / sizeof(xmodel->surfaces[i].weightCounts[0]);
-			for (auto boneCount = decltype(blendBonesMax){1}; boneCount <= blendBonesMax; boneCount++)
-			{
-				auto weightCount = xmodel->surfaces[i].weightCounts[boneCount - 1];
-				for (auto j = decltype(weightCount){0}; j < weightCount; j++)
-				{
-					surface.vertices[vertexIndex].boneWeights.resize(boneCount);
-
-					surface.vertices[vertexIndex].boneWeights[0].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
-					surface.vertices[vertexIndex].boneWeights[0].weight = 1.0f;
-
-					weigthDataIndex++;
-
-					for (auto k = decltype(blendBonesMax){1}; k < boneCount; k++)
-					{
-						surface.vertices[vertexIndex].boneWeights[k].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
-						float weight = (float)xmodel->surfaces[i].vertsBlend[weigthDataIndex + 1] / (float)UINT16_MAX;
-
-						weigthDataIndex += 2;
-
-						surface.vertices[vertexIndex].boneWeights[k].weight = weight;
-						surface.vertices[vertexIndex].boneWeights[0].weight -= weight;
-					}
-
-					vertexIndex++;
-				}
-			}
-
-			auto triCount = xmodel->surfaces[i].triCount;
-			surface.triangles.reserve(triCount);
-			for (auto j = decltype(triCount){0}; j < triCount; j++)
-			{
-				Triangle triangle;
-
-				triangle.indices[0] = xmodel->surfaces[i].indices[j * 3 + 0];
-				triangle.indices[1] = xmodel->surfaces[i].indices[j * 3 + 1];
-				triangle.indices[2] = xmodel->surfaces[i].indices[j * 3 + 2];
-
-				surface.triangles.push_back(triangle);
-			}
-
-			result.surfaces.push_back(surface);
-		}
-
-		return result;
-	}
-
-	template<typename COD>
-	void record_stop()
+	void record_stop(bool merge)
 	{
 		isRecording = false;
 
@@ -401,33 +157,57 @@ namespace coddemo
 		}
 
 		util::write(outputFile, (uint8_t)0);
-		
-		util::write(outputFile, (uint32_t)xmodelNameTable.size());
+
+		std::vector<codshared::XModel> xmodels;
+		xmodels.reserve(xmodelNameTable.size());
 		for (auto& xmodelName : xmodelNameTable)
 		{
-			getXModel<COD>(xmodelName).write(outputFile);
+			xmodels.push_back(codshared::getXModelByName<COD>(xmodelName, materialNameTable));
 		}
 
-		std::unordered_set<shared::ExportImage> images;
-
-		util::write(outputFile, (uint32_t)materialNameTable.size());
+		std::unordered_set<codshared::ExportImage> images;
+		std::vector<codshared::Material> materials;
+		materials.reserve(materialNameTable.size());
 		for (auto& materialName : materialNameTable)
 		{
-			Material material = getMaterial<COD>(materialName);
-			material.write(outputFile);
+			codshared::Material material = codshared::getMaterialByName<COD>(materialName);
+			materials.push_back(material);
 
-			for (auto& texture : material.textures)
+			for (uint8_t i = 0; i < material.textureCount; i++)
 			{
-				shared::ExportOptions options = shared::ExportOptions::EO_NONE;
-				if (texture.type == shared::TextureType::TT_NORMAL)
+				auto& texture = material.textures[i];
+				codshared::ExportOptions options = codshared::ExportOptions::EO_NONE;
+				if (texture.type == codshared::TextureType::TT_NORMAL)
 				{
-					options = shared::ExportOptions::EO_NORMAL;
+					options = codshared::ExportOptions::EO_NORMAL;
 				}
 
-				images.insert({ stringTable[texture.nameIndex], options });
+				images.insert({ texture.name, options });
 			}
 		}
 
+		std::function<void(std::ofstream&, std::string)> writeString = [&](std::ofstream& file, std::string value)
+		{
+			util::write(file, (uint32_t)stringTable.insert(value));
+		};
+
+		util::write(outputFile, (uint32_t)xmodels.size());
+		for (auto& xmodel : xmodels)
+		{
+			if (merge)
+			{
+				merge::merge(xmodel.surfaces, materials, false);
+			}
+
+			xmodel.write(outputFile, true, writeString);
+		}
+
+		util::write(outputFile, (uint32_t)materials.size());
+		for (auto& material : materials)
+		{
+			material.write(outputFile, writeString);
+		}
+		
 		util::write(outputFile, (uint32_t)stringTable.size());
 		for (auto& string : stringTable)
 		{
@@ -437,7 +217,7 @@ namespace coddemo
 		printf("\r                                                                               ");
 		printf("\rRecorded %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / (float)util::MIB_IN_BYTES);
 
-		shared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
+		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
 
 		outputFile.close();
 	}
@@ -487,12 +267,12 @@ namespace coddemo
 					switch (centity->type)
 					{
 						case COD::EntityType::ENTTYPE_PLAYER:
-							entity.nameIndex = stringTable.insert("player_%s" + util::sanitized(COD::clientInfo[entityID].name));
+							entity.nameIndex = stringTable.insert("player_" + util::sanitized(COD::clientInfo[entityID].name));
 							entity.type = EntityType::PLAYER;
 							break;
 
 						case COD::EntityType::ENTTYPE_CORPSE:
-							entity.nameIndex = stringTable.insert("corpse_%s" + util::sanitized(COD::clientInfo[centity->parentEntity].name));
+							entity.nameIndex = stringTable.insert("corpse_" + util::sanitized(COD::clientInfo[centity->parentEntity].name));
 							entity.type = EntityType::CORPSE;
 							break;
 

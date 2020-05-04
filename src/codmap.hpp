@@ -1,75 +1,14 @@
 #pragma once
 
 #include "image.hpp"
-#include "shared.hpp"
-
-#ifdef X86
-#define MAX_LAYERS 8
-#define MAX_TEXTURES 8
-/*#else
-#define MAX_LAYERS 1
-#define MAX_TEXTURES 64*/
-#endif
+#include "codshared.hpp"
+#include "merge.hpp"
 
 namespace codmap
 {
 	const uint8_t FORMATVERSION = 3;
 	const std::filesystem::path MAIN_DIRECTORY = "maps";
 	const std::filesystem::path TEXTURE_DIRECTORY = MAIN_DIRECTORY / "textures";
-
-	struct Texture
-	{
-		std::string name;
-		shared::TextureType type;
-
-		bool isCubemap;
-
-		void write(std::ofstream& file);
-	};
-
-	struct Material
-	{
-		std::string name;
-		uint8_t sortKey;
-		uint32_t flags;
-
-		uint8_t textureCount;
-		Texture textures[MAX_TEXTURES];
-
-		void write(std::ofstream& file);
-	};
-
-	struct Vertex
-	{
-		Vector3 pos;
-		Vector3 normal;
-		Vector2 uvs[MAX_LAYERS];
-		uint8_t colors[MAX_LAYERS][4];
-	};
-
-	struct Triangle
-	{
-		uint32_t indices[3];
-	};
-
-	struct AABB
-	{
-		Vector3 min;
-		Vector3 max;
-	};
-
-	struct Surface
-	{
-		uint8_t materialCount;
-		uint32_t materialIndices[MAX_LAYERS];
-		
-		std::vector<Vertex> vertices;
-		std::vector<Triangle> triangles;
-
-		AABB aabb;
-
-		void write(std::ofstream& file);
-	};
 
 	struct XModelInstance
 	{
@@ -78,10 +17,9 @@ namespace codmap
 		float scale;
 	};
 
-	struct XModel
+	struct Model
 	{
-		std::string name;
-		std::vector<Surface> surfaces;
+		codshared::XModel xmodel;
 		std::vector<XModelInstance> instances;
 
 		void write(std::ofstream& file);
@@ -89,7 +27,7 @@ namespace codmap
 
 	struct Sky
 	{
-		Texture skyTexture;
+		codshared::Texture skyTexture;
 		Vector3 sunColor;
 		float sunIntensity;
 		Vector3 sunRotation;
@@ -101,9 +39,9 @@ namespace codmap
 	{
 		std::string name;
 		Sky sky;
-		std::vector<Material> materials;
-		std::vector<XModel> xmodels;
-		std::vector<Surface> surfaces;
+		std::vector<codshared::Material> materials;
+		std::vector<Model> models;
+		std::vector<codshared::Surface> surfaces;
 
 		void write(std::ofstream& file);
 	};
@@ -118,95 +56,42 @@ namespace codmap
 		result.name = name;
 
 		result.sky.skyTexture.name = gfxWorld->skyImage->name;
-		result.sky.skyTexture.type = shared::TextureType::TT_COLOR;
+		result.sky.skyTexture.type = codshared::TextureType::TT_COLOR;
 		result.sky.skyTexture.isCubemap = true;
 
 		result.sky.sunColor = gfxWorld->sunParams.sunColor;
 		result.sky.sunIntensity = gfxWorld->sunParams.sunIntensity;
 		result.sky.sunRotation = gfxWorld->sunParams.sunRotation;
 
-		std::vector<typename COD::Material*> materials;
+		util::table materialNameTable;
 		std::vector<typename COD::XModel*> xmodels;
+
+		util::progress_bar progress = util::progress_bar(gfxWorld->modelCount + gfxWorld->surfaceCount, "Loading World");
 
 		for (auto i = decltype(gfxWorld->modelCount){0}; i < gfxWorld->modelCount; i++)
 		{
 			XModelInstance instance;
 			instance.pos = gfxWorld->models[i].origin;
-			instance.rot = math::Matrix3x3::toEuler(gfxWorld->models[i].rotation);
+			instance.rot = math::Matrix3x3::toEuler(math::Matrix3x3(gfxWorld->models[i].rotation).transposed());
 			instance.scale = gfxWorld->models[i].scale;
 
 			typename COD::XModel* xmodel = gfxWorld->models[i].xmodel;
 			auto it = std::find(xmodels.begin(), xmodels.end(), xmodel);
 			if (it != xmodels.end())
 			{
-				result.xmodels[it - xmodels.begin()].instances.push_back(instance);
+				result.models[it - xmodels.begin()].instances.push_back(instance);
 			}
 			else
 			{
-				xmodels.push_back(xmodel);
-
-				XModel newModel;
-
-				newModel.name = xmodel->name;
-
-				auto surfaceCount = xmodel->lodInfo[COD::HIGHEST_LOD].surfaceCount;
-				result.surfaces.reserve(surfaceCount);
-				for (auto j = decltype(surfaceCount){0}; j < surfaceCount; j++)
-				{
-					typename COD::XSurface* xsurface = &xmodel->surfaces[j];
-
-					Surface surface;
-
-					surface.materialCount = 1;
-					auto it = std::find(materials.begin(), materials.end(), xmodel->materials[j]);
-					if (it != materials.end())
-					{
-						surface.materialIndices[0] = it - materials.begin();
-					}
-					else
-					{
-						surface.materialIndices[0] = materials.size();
-						materials.push_back(xmodel->materials[j]);
-					}
-
-					auto vertexCount = xsurface->vertCount;
-					surface.vertices.reserve(vertexCount);
-					for (auto k = decltype(vertexCount){0}; k < vertexCount; k++)
-					{
-						Vertex vertex;
-
-						vertex.pos = xsurface->verts[k].pos;
-						vertex.normal = COD::unpackPackedUnitVec(xsurface->verts[k].normal);
-						vertex.uvs[0] = shared::unpackPackedTexCoords(xsurface->verts[k].uv);
-						
-						for (uint8_t l = 0; l < 4; l++)
-						{
-							vertex.colors[0][l] = xsurface->verts[k].color[l];
-						}
-
-						surface.vertices.push_back(vertex);
-					}
-
-					auto triCount = xsurface->triCount;
-					surface.triangles.reserve(triCount);
-					for (auto k = decltype(triCount){0}; k < triCount; k++)
-					{
-						Triangle triangle;
-
-						triangle.indices[0] = xsurface->indices[k * 3 + 0];
-						triangle.indices[1] = xsurface->indices[k * 3 + 1];
-						triangle.indices[2] = xsurface->indices[k * 3 + 2];
-
-						surface.triangles.push_back(triangle);
-					}
-
-					result.surfaces.push_back(surface);
-				}
-
+				Model newModel;
+				newModel.xmodel = codshared::getXModel<COD>(xmodel, materialNameTable);
 				newModel.instances.push_back(instance);
 
-				result.xmodels.push_back(newModel);
+				xmodels.push_back(xmodel);
+				result.models.push_back(newModel);
 			}
+
+			progress++;
 		}
 
 		auto surfaceCount = gfxWorld->surfaceCount;
@@ -215,19 +100,10 @@ namespace codmap
 		{
 			typename COD::GfxSurface* gfxSurface = &gfxWorld->surfaces[i];
 
-			Surface surface;
+			codshared::Surface surface;
 
 			surface.materialCount = 1;
-			auto it = std::find(materials.begin(), materials.end(), gfxSurface->material);
-			if (it != materials.end())
-			{
-				surface.materialIndices[0] = it - materials.begin();
-			}
-			else
-			{
-				surface.materialIndices[0] = materials.size();
-				materials.push_back(gfxSurface->material);
-			}
+			surface.materialIndices[0] = materialNameTable.insert(gfxSurface->material->name);
 
 			std::vector<uint32_t> vertexIndices;
 
@@ -235,7 +111,7 @@ namespace codmap
 			surface.triangles.reserve(triCount);
 			for (auto j = decltype(triCount){0}; j < triCount; j++)
 			{
-				Triangle triangle;
+				codshared::Triangle triangle;
 
 				for (uint8_t k = 0; k < 3; k++)
 				{
@@ -247,7 +123,7 @@ namespace codmap
 					}
 					else
 					{
-						triangle.indices[k] = (uint32_t)vertexIndices.size();
+						triangle.indices[k] = (uint16_t)vertexIndices.size();
 						vertexIndices.push_back(index);
 					}
 				}
@@ -260,7 +136,7 @@ namespace codmap
 			{
 				typename COD::GfxWorldVertex* gfxWorldVertex = &gfxWorld->vertices[gfxSurface->firstVertex + index];
 
-				Vertex vertex;
+				codshared::Vertex vertex;
 
 				vertex.pos = gfxWorldVertex->pos;
 				vertex.normal = COD::unpackPackedUnitVec(gfxWorldVertex->normal);
@@ -268,63 +144,33 @@ namespace codmap
 				vertex.uvs[0][0] = gfxWorldVertex->uv[0];
 				vertex.uvs[0][1] = 1.0f - gfxWorldVertex->uv[1];
 
-				for (uint8_t j = 0; j < 4; j++)
-				{
-					vertex.colors[0][j] = gfxWorldVertex->color[j];
-				}
+				vertex.vcs[0].r = gfxWorldVertex->color[0];
+				vertex.vcs[0].g = gfxWorldVertex->color[1];
+				vertex.vcs[0].b = gfxWorldVertex->color[2];
+				vertex.vcs[0].a = gfxWorldVertex->color[3];
 
 				surface.vertices.push_back(vertex);
 			}
 
 			result.surfaces.push_back(surface);
+
+			progress++;
 		}
 
-		for (auto mat : materials)
+		for (auto& materialName : materialNameTable)
 		{
-			Material material;
-
-			material.name = mat->name;
-			material.sortKey = mat->sortKey;
-			material.flags = mat->surfaceTypeBits;
-
-			auto textureCount = mat->textureCount;
-			material.textureCount = textureCount;
-			for (auto i = decltype(textureCount){0}; i < textureCount; i++)
-			{
-				auto it = COD::semanticToTextureType.find(mat->textures[i].semantic);
-				if (it == COD::semanticToTextureType.end())
-				{
-					material.textures[i].type = shared::TextureType::TT_UNKNOWN;
-				}
-				else
-				{
-					material.textures[i].type = it->second;
-				}
-
-				typename COD::GfxImage* gfxImage;
-				if (material.textures[i].type == shared::TextureType::TT_WATER)
-				{
-					gfxImage = mat->textures[i].info.water->map->image;
-				}
-				else
-				{
-					gfxImage = mat->textures[i].info.image;
-				}
-
-				material.textures[i].name = gfxImage->name;
-				material.textures[i].isCubemap = gfxImage->mapType == COD::MapType::MAPTYPE_CUBE;
-			}
-
-			result.materials.push_back(material);
+			result.materials.push_back(codshared::getMaterialByName<COD>(materialName));
 		}
+
+		progress.end();
 
 		return result;
 	}
 
 	template<typename COD>
-	void exportMap(bool overwrite)
+	void exportMap(bool overwrite, bool merge)
 	{
-		std::string mapName = shared::getMapName<COD>();
+		std::string mapName = codshared::getMapName<COD>();
 		if (mapName == "")
 		{
 			printf("Failed to export map: Load a map first!\n");
@@ -348,6 +194,21 @@ namespace codmap
 			return;
 		}
 
+		World world = getWorld<COD>(mapName);
+
+		if (merge)
+		{
+			merge::merge(world.surfaces, world.materials, true);
+
+			util::progress_bar progress = util::progress_bar(world.models.size(), "Merging Models");
+			for (auto& model : world.models)
+			{
+				merge::merge(model.xmodel.surfaces, world.materials, false);
+				progress++;
+			}
+			progress.end();
+		}
+
 		std::ofstream outputFile(outputFilePath, std::ios::binary);
 
 		uint64_t timeStamp = std::time(nullptr);
@@ -355,34 +216,32 @@ namespace codmap
 		util::write(outputFile, FORMATVERSION);
 		util::write(outputFile, util::getHWID());
 		util::write(outputFile, (uint8_t)COD::GAME_ID);
-
-		World world = getWorld<COD>(mapName);
 		world.write(outputFile);
 
 		printf("Exported %s [%6.1f MiB]\n", outputFileName.c_str(), outputFile.tellp() / (float)util::MIB_IN_BYTES);
+		outputFile.close();
 
-		std::unordered_set<shared::ExportImage> images;
-		images.insert({ world.sky.skyTexture.name, shared::ExportOptions::EO_CUBEMAP });
+		std::unordered_set<codshared::ExportImage> images;
+		images.insert({ world.sky.skyTexture.name, codshared::ExportOptions::EO_CUBEMAP });
+
 		for (auto& material : world.materials)
 		{
 			for (uint8_t i = 0; i < material.textureCount; i++)
 			{
-				shared::ExportOptions options = shared::ExportOptions::EO_NONE;
-				if (material.textures[i].type == shared::TextureType::TT_NORMAL)
+				codshared::ExportOptions options = codshared::ExportOptions::EO_NONE;
+				if (material.textures[i].type == codshared::TextureType::TT_NORMAL)
 				{
-					options = shared::ExportOptions::EO_NORMAL;
+					options = codshared::ExportOptions::EO_NORMAL;
 				}
 				if (material.textures[i].isCubemap)
 				{
-					options = shared::ExportOptions::EO_CUBEMAP;
+					options = codshared::ExportOptions::EO_CUBEMAP;
 				}
 
 				images.insert({ material.textures[i].name, options });
 			}
 		}
 
-		shared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
-
-		outputFile.close();
+		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
 	}
 };
