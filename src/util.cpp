@@ -61,15 +61,6 @@ namespace util
 		return euler;
 	}
 
-	Vector3 matrixToEuler(const Matrix3x3& matrix)
-	{
-		Vector3 euler;
-		euler[0] = atan2(matrix[1][2], matrix[2][2]);
-		euler[1] = atan2(-matrix[0][2], hypotf(matrix[1][2], matrix[2][2]));
-		euler[2] = atan2(matrix[0][1], matrix[0][0]);
-		return euler;
-	}
-
 	Vector3 quaternionToEulerXModelBone(const Vector4& quaternion) // https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles
 	{
 		Vector3 result;

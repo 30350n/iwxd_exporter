@@ -377,46 +377,47 @@ namespace merge
 
 		for (auto surface1 = surfaces.begin(); surface1 < surfaces.end(); surface1++)
 		{
+			std::vector<codshared::AABB> currentAABBs;
 			for (auto surface2 = surface1 + 1; surface2 < surfaces.end(); surface2++)
 			{
 				if (surface1->materialIndices == surface2->materialIndices)
 				{
-					std::vector<size_t> indexRemap;
-					indexRemap.resize(surface2->vertices.size());
-
-					size_t originalVertexCount = surface1->vertices.size();
-					for (size_t i = 0; i < surface2->vertices.size(); i++)
+					bool isIntersecting = false;
+					for (auto aabb : currentAABBs)
 					{
-						auto& vertex2 = surface2->vertices[i];
-						bool found = false;
-						for (size_t j = 0; j < originalVertexCount; j++)
+						if (intersectAABB(aabb, surface2->aabb))
 						{
-							auto& vertex1 = surface1->vertices[j];
-							if (vertex2 == vertex1 && vertex2.uvs == vertex1.uvs && vertex2.vcs == vertex1.vcs)
+							isIntersecting = true;
+							break;
+						}
+					}
+
+					if (isIntersecting)
+					{
+						for (size_t i = 0; i < surface2->triangles.size(); i++)
+						{
+							moveTriangle(*surface2, i, *surface1);
+						}
+					}
+					else
+					{
+						uint16_t originalVertexCount = (uint16_t)surface1->vertices.size();
+						surface1->vertices.reserve(surface1->vertices.size() + surface2->vertices.size());
+						surface1->vertices.insert(surface1->vertices.end(), surface2->vertices.begin(), surface2->vertices.end());
+
+						surface1->triangles.reserve(surface1->triangles.size() + surface2->triangles.size());
+						for (auto triangle : surface2->triangles)
+						{
+							for (size_t i = 0; i < 3; i++)
 							{
-								indexRemap[i] = j;
-								found = true;
-								break;
+								triangle.indices[i] += originalVertexCount;
 							}
-						}
 
-						if (!found)
-						{
-							indexRemap[i] = surface1->vertices.size();
-							surface1->vertices.push_back(vertex2);
+							surface1->triangles.push_back(triangle);
 						}
 					}
 
-					for (auto triangle : surface2->triangles)
-					{
-						for (size_t i = 0; i < 3; i++)
-						{
-							triangle.indices[i] = indexRemap[triangle.indices[i]];
-						}
-
-						surface1->triangles.push_back(triangle);
-					}
-
+					currentAABBs.push_back(surface2->aabb);
 					surfaces.erase(surface2--);
 					progress++;
 				}

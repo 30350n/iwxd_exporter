@@ -149,13 +149,14 @@ namespace codshared
 			if (result.textures[i].type == codshared::TextureType::TT_WATER)
 			{
 				gfxImage = material->textures[i].info.water->map->image;
+				result.textures[i].name = "water";
 			}
 			else
 			{
 				gfxImage = material->textures[i].info.image;
+				result.textures[i].name = gfxImage->name;
 			}
 
-			result.textures[i].name = gfxImage->name;
 			result.textures[i].isCubemap = gfxImage->mapType == COD::MapType::MAPTYPE_CUBE;
 		}
 

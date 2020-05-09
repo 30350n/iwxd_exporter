@@ -15,7 +15,6 @@ namespace util
 	extern Matrix4x4 WorldToPose(const Matrix4x4& objWorldMatrix, const Matrix4x4& boneWorldMatrix, const Matrix4x4& boneRestMatrix, const Matrix4x4& parentWorldMatrix, const Matrix4x4& parentRestMatrix);
 
 	extern Vector3 cameraMatrixToEuler(const Matrix3x3& matrix);
-	extern Vector3 matrixToEuler(const Matrix3x3& matrix);
 	extern Vector3 quaternionToEulerXModelBone(const Vector4& quaternion);
 
 	extern bool pointerCompare(const void* a, const void* b);
