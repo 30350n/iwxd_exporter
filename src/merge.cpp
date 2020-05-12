@@ -153,8 +153,8 @@ namespace merge
 		{
 			for (uint8_t j = 0; j < 3; j++)
 			{
-				surface.aabb.max[j] = max(surface.aabb.max[j], surface.vertices[i].pos[j]);
-				surface.aabb.min[j] = min(surface.aabb.min[j], surface.vertices[i].pos[j]);
+				surface.aabb.max[j] = std::max(surface.aabb.max[j], surface.vertices[i].pos[j]);
+				surface.aabb.min[j] = std::min(surface.aabb.min[j], surface.vertices[i].pos[j]);
 			}
 		}
 	}

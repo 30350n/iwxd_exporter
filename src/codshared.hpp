@@ -127,7 +127,7 @@ namespace codshared
 		result.sortKey = material->sortKey;
 		result.flags = material->surfaceTypeBits;
 
-		result.textureCount = min(material->textureCount, MAX_TEXTURES);
+		result.textureCount = std::min(material->textureCount, (uint8_t)MAX_TEXTURES);
 		if (material->textureCount > MAX_TEXTURES)
 		{
 			printf("Warning: material->textureCount > MAX_TEXTURES (%d > %d)\n", material->textureCount, MAX_TEXTURES);

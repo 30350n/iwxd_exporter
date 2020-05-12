@@ -123,7 +123,7 @@ namespace util
 			{
 				this->progress = 0;
 				this->goal = goal;
-				this->updateStep = max(this->goal / 100, 1);
+				this->updateStep = std::max(this->goal / 100, (size_t)1);
 
 				this->name = name;
 				this->name.insert(this->name.end(), progress_bar_name_length - this->name.size(), ' ');
@@ -146,7 +146,7 @@ namespace util
 					}
 				}
 
-				printf("\r    %s [%s] (%3d%%)  ", this->name.c_str(), bar.c_str(), min((int)(t * 100), 100));
+				printf("\r    %s [%s] (%3d%%)  ", this->name.c_str(), bar.c_str(), std::min((int)(t * 100), 100));
 			}
 
 			void hide()
