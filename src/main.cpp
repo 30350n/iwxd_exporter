@@ -26,7 +26,7 @@ HMODULE game_hModule;
 std::string gameName;
 game_t game;
 
-void kill();
+void quit();
 void c_quit();
 void c_kill();
 void c_help();
@@ -63,7 +63,7 @@ void mainloop()
 
 	if (game_it == games.end())
 	{
-		kill();
+		quit();
 	}
 
 	game = game_it->second;
@@ -71,8 +71,8 @@ void mainloop()
 	if (!game.init(game_hModule))
 	{
 		printf("This game version is not supported!\nPress any key to exit...");
-		int dummy = getchar();
-		kill();
+		getchar();
+		quit();
 		return;
 	}
 
@@ -103,24 +103,26 @@ void mainloop()
 	}
 }
 
-void c_quit()
+void quit()
 {
 	HWND consoleWindow = GetConsoleWindow();
-	game.cleanup();
 	FreeConsole();
 	PostMessage(consoleWindow, WM_CLOSE, 0, 0);
 	FreeLibraryAndExitThread(dll_hModule, 0);
 }
 
-void kill()
+void c_quit()
 {
-	PostMessageA(GetConsoleWindow(), WM_CLOSE, 0, 0);
+	game.cleanup();
+	quit();
 }
 
 void c_kill()
 {
 	game.cleanup();
-	kill();
+
+	HWND consoleWindow = GetConsoleWindow();
+	PostMessageA(consoleWindow, WM_CLOSE, 0, 0);
 }
 
 void c_help()

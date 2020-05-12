@@ -194,6 +194,8 @@ namespace codmap
 			return;
 		}
 
+		COD::pauseDemo();
+
 		World world = getWorld<COD>(mapName);
 
 		if (merge)
@@ -243,5 +245,7 @@ namespace codmap
 		}
 
 		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
+
+		COD::resumeDemo();
 	}
 };

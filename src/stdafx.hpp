@@ -1,7 +1,6 @@
 #pragma once
 
 #define WIN32_LEAN_AND_MEAN
-#define _SILENCE_EXPERIMENTAL_FILESYSTEM_DEPRECATION_WARNING
 
 #include <windows.h>
 #include <iostream>
@@ -18,7 +17,6 @@
 #include <fstream>
 #include <assert.h>
 #include <functional>
-#include <experimental/filesystem>
 #include <filesystem>
 #include <any>
 

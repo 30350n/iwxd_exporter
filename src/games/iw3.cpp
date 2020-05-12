@@ -12,8 +12,11 @@ uintptr_t IW3::CG_DObjGetWorldTagMatrix_PosOffset_Address;
 uintptr_t IW3::DB_FindXAssetHeader_Address;
 uintptr_t IW3::CL_RunOncePerClientFrame_Address;
 uintptr_t IW3::CG_CalcFov_Address;
-
 uintptr_t IW3::SL_ConvertToString_Address;
+
+uintptr_t IW3::DemoPause_Address;
+uint8_t originalDemoPauseBytes[6];
+
 uint16_t* IW3::clientDObjMap;
 IW3::DObj* IW3::dobjBuf;
 IW3::centity* IW3::cg_entities;
@@ -30,48 +33,52 @@ bool IW3::init(HMODULE game_hModule)
 
 	std::map<uintptr_t*, memory::pattern_t> patternMap =
 	{
-		{ &Dvar_FindVar_Address1, { 0x56B5D0, "56 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 19 8B 35 ?? ?? ?? ?? EB 03 8D 49 00 6A 00 FF D6 8B 0D ?? ?? ?? ?? 85 C9 75 F2 8B C7", 0 } },
-		//{ &Dvar_FindVar_Address2, { 0x0, "56 57 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 18", 0 } },
-		{ &CG_DObjGetWorldBoneMatrix_Address, { 0x4352E0, "83 EC 14 53 8B 1D ?? ?? ?? ?? 55", 0 } },
-		{ &CG_DObjGetWorldTagMatrix_Address, { 0x434070, "83 EC 34 53 8B 5C 24 40 55 8B 6C 24 48", 0 } },
-		{ &DB_FindXAssetHeader_Address, { 0x489570, "55 8B EC 83 E4 F8 51 53 56 33 DB", 0 } },
-		{ &CL_RunOncePerClientFrame_Address, { 0x46C8D0, "56 B9 ?? ?? ?? ?? 8B F0", 0 } },
-		{ &CG_CalcFov_Address, { 0x450510, "55 8B EC 83 E4 F8 83 EC 08 D9 45 08 DC 0D", 0 } },
+		{ &Dvar_FindVar_Address1, { 0x56B5D0, "56 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 19 8B 35 ?? ?? ?? ?? EB 03 8D 49 00 6A 00 FF D6 8B 0D ?? ?? ?? ?? 85 C9 75 F2 8B C7", 0, false, false } },
+		{ &Dvar_FindVar_Address2, { 0x56B5D0, "56 57 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 18", 0, false, false } },
+		{ &CG_DObjGetWorldBoneMatrix_Address, { 0x4352E0, "83 EC 14 53 8B 1D ?? ?? ?? ?? 55", 0, false, true } },
+		{ &CG_DObjGetWorldTagMatrix_Address, { 0x434070, "83 EC 34 53 8B 5C 24 40 55 8B 6C 24 48", 0, false, true } },
+		{ &DB_FindXAssetHeader_Address, { 0x489570, "55 8B EC 83 E4 F8 51 53 56 33 DB", 0, false, true } },
+		{ &CL_RunOncePerClientFrame_Address, { 0x46C8D0, "56 B9 ?? ?? ?? ?? 8B F0", 0, false, true } },
+		{ &CG_CalcFov_Address, { 0x450510, "55 8B EC 83 E4 F8 83 EC 08 D9 45 08 DC 0D", 0, false, true } },
+		{ &DemoPause_Address, { 0x46C94B, "01 35 ?? ?? ?? ?? 8B C1", 0, false, true } },
 
-		{ (uintptr_t*)&SL_ConvertToString_Address, { 0x47DAFC, "8B 15 ?? ?? ?? ?? 8D 0C 40 84 5C 8A 02", 2, true } },
-		{ (uintptr_t*)&dobjBuf, { 0x4024D3, "81 C7 ?? ?? ?? ?? 75 05", 2, true } },
-		{ (uintptr_t*)&refdef, { 0x452A84, "BE ?? ?? ?? ?? D9 1C 24 E8 ?? ?? ?? ?? 8D 44 24 18", 1, true } },
-		{ (uintptr_t*)&clientDObjMap, { 0x4024C2, "0F B7 04 45 ?? ?? ?? ?? 66 85 C0 74 0E 0F BF F8 6B FF 64", 4, true } },
-		{ (uintptr_t*)&cg_entities, { 0x43FB37, "81 C1 ?? ?? ?? ?? 57 51", 2, true } },
-		{ (uintptr_t*)&cg_weapons, { 0x43FB54, "81 C2 ?? ?? ?? ?? 57 52 E8", 2, true } },
-		{ (uintptr_t*)&weaponDefs, { 0x457CB3, "8B 14 9D ?? ?? ?? ?? C6 81", 3, true } },
-		{ (uintptr_t*)&clientInfo, { 0x4453FC, "81 C7 ?? ?? ?? ?? 51 E8 ?? ?? ?? ?? 83 C4 08", 2, true } },
-		{ (uintptr_t*)&cg, { 0x43FAFB, "68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C3", 1, true } },
-		{ (uintptr_t*)&demoName, { 0x468AE2, "68 ?? ?? ?? ?? 89 2D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 44 24 58", 1, true } },
+		{ (uintptr_t*)&SL_ConvertToString_Address, { 0x47DAFC, "8B 15 ?? ?? ?? ?? 8D 0C 40 84 5C 8A 02", 2, true, true } },
+		{ (uintptr_t*)&dobjBuf, { 0x4024D3, "81 C7 ?? ?? ?? ?? 75 05", 2, true, true } },
+		{ (uintptr_t*)&refdef, { 0x452A84, "BE ?? ?? ?? ?? D9 1C 24 E8 ?? ?? ?? ?? 8D 44 24 18", 1, true, true } },
+		{ (uintptr_t*)&clientDObjMap, { 0x4024C2, "0F B7 04 45 ?? ?? ?? ?? 66 85 C0 74 0E 0F BF F8 6B FF 64", 4, true, true } },
+		{ (uintptr_t*)&cg_entities, { 0x43FB37, "81 C1 ?? ?? ?? ?? 57 51", 2, true, true } },
+		{ (uintptr_t*)&cg_weapons, { 0x43FB54, "81 C2 ?? ?? ?? ?? 57 52 E8", 2, true, true } },
+		{ (uintptr_t*)&weaponDefs, { 0x457CB3, "8B 14 9D ?? ?? ?? ?? C6 81", 3, true, true } },
+		{ (uintptr_t*)&clientInfo, { 0x4453FC, "81 C7 ?? ?? ?? ?? 51 E8 ?? ?? ?? ?? 83 C4 08", 2, true, true } },
+		{ (uintptr_t*)&cg, { 0x43FAFB, "68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C3", 1, true, true } },
+		{ (uintptr_t*)&demoName, { 0x468AE2, "68 ?? ?? ?? ?? 89 2D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 44 24 58", 1, true, true } },
 	};	
 
-	memory::findPatterns(game_hModule, patternMap);
-
-	if (Dvar_FindVar_Address1 != -1)
+	
+	for (auto& pattern : patternMap)
 	{
-		Dvar_FindVar = Dvar_FindVar1;
-		Dvar_FindVar_Address2 = 0;
-	}
-	else if (Dvar_FindVar_Address2 != -1)
-	{
-		Dvar_FindVar = Dvar_FindVar2;
-		Dvar_FindVar_Address1 = 0;
-	}
-
-	for (auto pattern : patternMap)
-	{
-		if (*pattern.first == -1)
+		if (!(*pattern.first = memory::findPattern(game_hModule, pattern.second)) && pattern.second.essential)
 		{
 			return false;
 		}
 	}
 
+	if (Dvar_FindVar_Address1)
+	{
+		Dvar_FindVar = Dvar_FindVar1;
+	}
+	else if (Dvar_FindVar_Address2)
+	{
+		Dvar_FindVar = Dvar_FindVar2;
+	}
+	else
+	{
+		return false;
+	}
+
 	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15A + 2;
+
+	memcpy_s(originalDemoPauseBytes, sizeof(originalDemoPauseBytes), (void*)DemoPause_Address, 6);
 
 	// detour functions
 
@@ -142,6 +149,22 @@ Vector3 IW3::getCameraPosition()
 Vector3 IW3::getCameraRotation()
 {
 	return util::cameraMatrixToEuler(refdef->viewmatrix);
+}
+
+void IW3::pauseDemo()
+{
+	DWORD oldProtect, dummy;
+	VirtualProtect((void*)DemoPause_Address, 6, PAGE_EXECUTE_READWRITE, &oldProtect);
+	memset((void*)DemoPause_Address, memory::NOP_OPCODE, 6);
+	VirtualProtect((void*)DemoPause_Address, 6, oldProtect, &dummy);
+}
+
+void IW3::resumeDemo()
+{
+	DWORD oldProtect, dummy;
+	VirtualProtect((void*)DemoPause_Address, 6, PAGE_EXECUTE_READWRITE, &oldProtect);
+	memcpy_s((void*)DemoPause_Address, 6, originalDemoPauseBytes, sizeof(originalDemoPauseBytes));
+	VirtualProtect((void*)DemoPause_Address, 6, oldProtect, &dummy);
 }
 
 Vector3 IW3::unpackPackedUnitVec(const uint32_t packed)

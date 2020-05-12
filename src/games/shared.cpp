@@ -75,7 +75,7 @@ namespace shared
 			if (entry.is_regular_file() && entry.path().extension() == ".iwd")
 			{
 				std::filesystem::path iwd_path = entry.path();
-				if (zip_t * iwd = zip_open(iwd_path.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
+				if (zip_t* iwd = zip_open(iwd_path.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
 				{
 					iwds.push_back(iwd_path);
 

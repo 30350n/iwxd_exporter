@@ -144,6 +144,8 @@ namespace coddemo
 	{
 		isRecording = false;
 
+		COD::pauseDemo();
+
 		while (isWritingFrame)
 		{
 			Sleep(10);
@@ -220,6 +222,8 @@ namespace coddemo
 		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
 
 		outputFile.close();
+
+		COD::resumeDemo();
 	}
 
 	template<typename COD>

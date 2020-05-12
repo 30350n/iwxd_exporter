@@ -8,6 +8,7 @@ namespace memory
 		std::string patternString;
 		uintptr_t offset;
 		bool dereference;
+		bool essential;
 	};
 
 	struct patternByte
@@ -16,12 +17,12 @@ namespace memory
 		uint8_t value;
 	};
 
-	constexpr uintptr_t jmp_size = 1 + sizeof(void*); // 5 on x86 windows machines
-	constexpr uint8_t jmp_opcode = 0xE9;
-	constexpr uint8_t nop_opcode = 0x90;
+	constexpr uintptr_t JMP_SIZE = 1 + sizeof(void*); // 5 on x86 windows machines
+	constexpr uint8_t JMP_OPCODE = 0xE9;
+	extern constexpr uint8_t NOP_OPCODE = 0x90;
 
 	void writeJump(void* from, uintptr_t size, void* to);
-	extern void findPatterns(HMODULE hModule, std::map<uintptr_t*, pattern_t> patterns);
+	extern uintptr_t findPattern(HMODULE hModule, pattern_t pattern);
 	extern void* detourFunction(void* function, uintptr_t size, void* hook);
 	extern void restoreFunction(void* function, uintptr_t size, void* hook);
 }

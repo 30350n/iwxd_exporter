@@ -43,6 +43,7 @@ struct IW3
 	static uintptr_t CL_RunOncePerClientFrame_Address;
 	static uintptr_t CG_CalcFov_Address;
 	static uintptr_t SL_ConvertToString_Address;
+	static uintptr_t DemoPause_Address;
 
 	static uint16_t* clientDObjMap;
 	static DObj* dobjBuf;
@@ -67,6 +68,8 @@ struct IW3
 	static float getCameraFov();
 	static Vector3 getCameraPosition();
 	static Vector3 getCameraRotation();
+	static void pauseDemo();
+	static void resumeDemo();
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
 	static shared::iwd_handler assetHandler;
 
