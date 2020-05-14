@@ -1,6 +1,6 @@
 #pragma once
 
-#include "games/shared.hpp"
+#include <games/shared.hpp>
 #include "image.hpp"
 
 #define MAX_LAYERS 8

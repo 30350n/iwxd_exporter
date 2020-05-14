@@ -1,4 +1,4 @@
-#include "stdafx.hpp"
+#include <stdafx.hpp>
 #include "codshared.hpp"
 
 namespace codshared

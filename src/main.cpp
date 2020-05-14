@@ -1,11 +1,10 @@
-#include "gui/gui.hpp"
+#include <interface/gui.hpp>
+#include <stdafx.hpp>
 
-#include "stdafx.hpp"
+#include <exporter/coddemo.hpp>
+#include <exporter/codmap.hpp>
 
-#include "coddemo.hpp"
-#include "codmap.hpp"
-
-#include "games/iw3.hpp"
+#include <games/iw3.hpp>
 
 struct game_t
 {

@@ -1,4 +1,4 @@
-#include "stdafx.hpp"
+#include <stdafx.hpp>
 #include "memory.hpp"
 
 uintptr_t memory::findPattern(HMODULE hModule, pattern_t pattern)
