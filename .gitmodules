@@ -10,3 +10,6 @@
 [submodule "deps/zip"]
 	path = deps/zip
 	url = https://github.com/kuba--/zip.git
+[submodule "deps/Nuklear"]
+	path = deps/Nuklear
+	url = https://github.com/Immediate-Mode-UI/Nuklear.git
