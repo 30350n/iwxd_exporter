@@ -1,4 +1,4 @@
-#include "gui/nuklear_gdip.hpp"
+#include "gui/gui.hpp"
 
 #include "stdafx.hpp"
 
@@ -78,11 +78,14 @@ void mainloop()
 		return;
 	}
 
+	auto gui = gui::gui(L"IWXD", 1000, 500);
+
 	c_help();
 
 	while (true)
 	{
-		printf("\n> ");
+		gui.update();
+		/*printf("\n> ");
 
 		std::string input;
 		std::cin >> input;
@@ -101,8 +104,10 @@ void mainloop()
 		if (unknownCommand)
 		{
 			printf("Unknown command: %s\n", input.c_str());
-		}
+		}*/
 	}
+
+	gui.~gui();
 }
 
 void quit()

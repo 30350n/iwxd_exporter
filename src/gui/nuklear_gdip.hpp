@@ -48,7 +48,7 @@ struct gdip_context
 	Gdiplus::FontCollection* fontCollection[10];
 	INT curFontCollection;
 
-	nk_context_t ctx;
+	nk_context_t nk_ctx;
 };
 
 NK_API GdipFont* nk_gdipfont_create(std::wstring name, Gdiplus::REAL size);
@@ -506,7 +506,7 @@ NK_API gdip_context nk_gdip_init(HWND hwnd, unsigned int width, unsigned int hei
 	gdip.bitmap = new Gdiplus::Bitmap(width, height, gdip.window);
 	gdip.graphics = new Gdiplus::Graphics(gdip.bitmap);
 	nk_gdipfont_get_text_width_gdip_graphics = gdip.graphics;
-	gdip.pen = new Gdiplus::Pen(0, 1.0f);
+	gdip.pen = new Gdiplus::Pen(Gdiplus::Color::Black, 1.0f),
 	gdip.brush = new Gdiplus::SolidBrush(0);
 	gdip.format = new Gdiplus::StringFormat(Gdiplus::StringFormatFlagsNoFitBlackBox |
 		Gdiplus::StringFormatFlagsMeasureTrailingSpaces | Gdiplus::StringFormatFlagsNoWrap |
@@ -517,9 +517,9 @@ NK_API gdip_context nk_gdip_init(HWND hwnd, unsigned int width, unsigned int hei
 		gdip.fontCollection[i] = NULL;
 	}
 
-	nk_init_default(&gdip.ctx, NULL);
-	gdip.ctx.clip.copy = nk_gdip_clipboard_copy;
-	gdip.ctx.clip.paste = nk_gdip_clipboard_paste;
+	nk_init_default(&gdip.nk_ctx, NULL);
+	gdip.nk_ctx.clip.copy = nk_gdip_clipboard_copy;
+	gdip.nk_ctx.clip.paste = nk_gdip_clipboard_paste;
 	gdip.curFontCollection = 0;
 	return gdip;
 }
@@ -530,7 +530,7 @@ NK_API void nk_gdip_set_font(gdip_context& gdip, GdipFont* gdipfont)
 	font->userdata = nk_handle_ptr(gdipfont);
 	font->height = gdipfont->handle->GetSize();
 	font->width = nk_gdipfont_get_text_width;
-	nk_style_set_font(&gdip.ctx, font);
+	nk_style_set_font(&gdip.nk_ctx, font);
 }
 
 NK_API int nk_gdip_handle_event(gdip_context& gdip, HWND wnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -577,88 +577,88 @@ NK_API int nk_gdip_handle_event(gdip_context& gdip, HWND wnd, UINT msg, WPARAM w
 		case VK_SHIFT:
 		case VK_LSHIFT:
 		case VK_RSHIFT:
-			nk_input_key(&gdip.ctx, NK_KEY_SHIFT, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_SHIFT, down);
 			return 1;
 
 		case VK_DELETE:
-			nk_input_key(&gdip.ctx, NK_KEY_DEL, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_DEL, down);
 			return 1;
 
 		case VK_RETURN:
-			nk_input_key(&gdip.ctx, NK_KEY_ENTER, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_ENTER, down);
 			return 1;
 
 		case VK_TAB:
-			nk_input_key(&gdip.ctx, NK_KEY_TAB, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_TAB, down);
 			return 1;
 
 		case VK_LEFT:
 			if (ctrl)
-				nk_input_key(&gdip.ctx, NK_KEY_TEXT_WORD_LEFT, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_WORD_LEFT, down);
 			else
-				nk_input_key(&gdip.ctx, NK_KEY_LEFT, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_LEFT, down);
 			return 1;
 
 		case VK_RIGHT:
 			if (ctrl)
-				nk_input_key(&gdip.ctx, NK_KEY_TEXT_WORD_RIGHT, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_WORD_RIGHT, down);
 			else
-				nk_input_key(&gdip.ctx, NK_KEY_RIGHT, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_RIGHT, down);
 			return 1;
 
 		case VK_BACK:
-			nk_input_key(&gdip.ctx, NK_KEY_BACKSPACE, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_BACKSPACE, down);
 			return 1;
 
 		case VK_HOME:
-			nk_input_key(&gdip.ctx, NK_KEY_TEXT_START, down);
-			nk_input_key(&gdip.ctx, NK_KEY_SCROLL_START, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_START, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_SCROLL_START, down);
 			return 1;
 
 		case VK_END:
-			nk_input_key(&gdip.ctx, NK_KEY_TEXT_END, down);
-			nk_input_key(&gdip.ctx, NK_KEY_SCROLL_END, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_END, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_SCROLL_END, down);
 			return 1;
 
 		case VK_NEXT:
-			nk_input_key(&gdip.ctx, NK_KEY_SCROLL_DOWN, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_SCROLL_DOWN, down);
 			return 1;
 
 		case VK_PRIOR:
-			nk_input_key(&gdip.ctx, NK_KEY_SCROLL_UP, down);
+			nk_input_key(&gdip.nk_ctx, NK_KEY_SCROLL_UP, down);
 			return 1;
 
 		case 'C':
 			if (ctrl) {
-				nk_input_key(&gdip.ctx, NK_KEY_COPY, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_COPY, down);
 				return 1;
 			}
 			break;
 
 		case 'V':
 			if (ctrl) {
-				nk_input_key(&gdip.ctx, NK_KEY_PASTE, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_PASTE, down);
 				return 1;
 			}
 			break;
 
 		case 'X':
 			if (ctrl) {
-				nk_input_key(&gdip.ctx, NK_KEY_CUT, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_CUT, down);
 				return 1;
 			}
 			break;
 
 		case 'Z':
 			if (ctrl) {
-				nk_input_key(&gdip.ctx, NK_KEY_TEXT_UNDO, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_UNDO, down);
 				return 1;
 			}
 			break;
 
 		case 'R':
 			if (ctrl) {
-				nk_input_key(&gdip.ctx, NK_KEY_TEXT_REDO, down);
+				nk_input_key(&gdip.nk_ctx, NK_KEY_TEXT_REDO, down);
 				return 1;
 			}
 			break;
@@ -669,52 +669,52 @@ NK_API int nk_gdip_handle_event(gdip_context& gdip, HWND wnd, UINT msg, WPARAM w
 	case WM_CHAR:
 		if (wparam >= 32)
 		{
-			nk_input_unicode(&gdip.ctx, (nk_rune)wparam);
+			nk_input_unicode(&gdip.nk_ctx, (nk_rune)wparam);
 			return 1;
 		}
 		break;
 
 	case WM_LBUTTONDOWN:
-		nk_input_button(&gdip.ctx, NK_BUTTON_LEFT, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_LEFT, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
 		SetCapture(wnd);
 		return 1;
 
 	case WM_LBUTTONUP:
-		nk_input_button(&gdip.ctx, NK_BUTTON_DOUBLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
-		nk_input_button(&gdip.ctx, NK_BUTTON_LEFT, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_DOUBLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_LEFT, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
 		ReleaseCapture();
 		return 1;
 
 	case WM_RBUTTONDOWN:
-		nk_input_button(&gdip.ctx, NK_BUTTON_RIGHT, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_RIGHT, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
 		SetCapture(wnd);
 		return 1;
 
 	case WM_RBUTTONUP:
-		nk_input_button(&gdip.ctx, NK_BUTTON_RIGHT, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_RIGHT, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
 		ReleaseCapture();
 		return 1;
 
 	case WM_MBUTTONDOWN:
-		nk_input_button(&gdip.ctx, NK_BUTTON_MIDDLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_MIDDLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
 		SetCapture(wnd);
 		return 1;
 
 	case WM_MBUTTONUP:
-		nk_input_button(&gdip.ctx, NK_BUTTON_MIDDLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_MIDDLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 0);
 		ReleaseCapture();
 		return 1;
 
 	case WM_MOUSEWHEEL:
-		nk_input_scroll(&gdip.ctx, nk_vec2(0, (float)(short)HIWORD(wparam) / WHEEL_DELTA));
+		nk_input_scroll(&gdip.nk_ctx, nk_vec2(0, (float)(short)HIWORD(wparam) / WHEEL_DELTA));
 		return 1;
 
 	case WM_MOUSEMOVE:
-		nk_input_motion(&gdip.ctx, (short)LOWORD(lparam), (short)HIWORD(lparam));
+		nk_input_motion(&gdip.nk_ctx, (short)LOWORD(lparam), (short)HIWORD(lparam));
 		return 1;
 
 	case WM_LBUTTONDBLCLK:
-		nk_input_button(&gdip.ctx, NK_BUTTON_DOUBLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
+		nk_input_button(&gdip.nk_ctx, NK_BUTTON_DOUBLE, (short)LOWORD(lparam), (short)HIWORD(lparam), 1);
 		return 1;
 	}
 
@@ -736,7 +736,7 @@ NK_API void nk_gdip_shutdown(gdip_context& gdip)
 	delete gdip.format;
 	Gdiplus::GdiplusShutdown(gdip.token);
 
-	nk_free(&gdip.ctx);
+	nk_free(&gdip.nk_ctx);
 }
 
 NK_API void nk_gdip_prerender_gui(gdip_context& gdip, nk_anti_aliasing AA)
@@ -748,7 +748,7 @@ NK_API void nk_gdip_prerender_gui(gdip_context& gdip, nk_anti_aliasing AA)
 	gdip.graphics->SetSmoothingMode(AA != NK_ANTI_ALIASING_OFF ?
 		Gdiplus::SmoothingModeHighQuality : Gdiplus::SmoothingModeNone);
 
-	nk_foreach(cmd, &gdip.ctx)
+	nk_foreach(cmd, &gdip.nk_ctx)
 	{
 		switch (cmd->type) {
 		case NK_COMMAND_NOP: break;
@@ -828,7 +828,7 @@ NK_API void nk_gdip_render_gui(gdip_context& gdip, nk_anti_aliasing AA)
 {
 	nk_gdip_prerender_gui(gdip, AA);
 	nk_gdip_blit(gdip, gdip.window);
-	nk_clear(&gdip.ctx);
+	nk_clear(&gdip.nk_ctx);
 }
 
 NK_API void nk_gdip_render(gdip_context& gdip, nk_anti_aliasing AA, nk_color_t clear)
