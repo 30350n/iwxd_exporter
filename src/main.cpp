@@ -77,14 +77,13 @@ void mainloop()
 		return;
 	}
 
-	auto gui = gui::gui(L"IWXD", 1000, 500);
+	gui::main();
 
 	c_help();
 
 	while (true)
 	{
-		gui.update();
-		/*printf("\n> ");
+		printf("\n> ");
 
 		std::string input;
 		std::cin >> input;
@@ -103,10 +102,8 @@ void mainloop()
 		if (unknownCommand)
 		{
 			printf("Unknown command: %s\n", input.c_str());
-		}*/
+		}
 	}
-
-	gui.~gui();
 }
 
 void quit()

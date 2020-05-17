@@ -2,12 +2,21 @@
 
 #define WIN32_LEAN_AND_MEAN
 #define _CRT_SECURE_NO_WARNINGS
+#define NOMINMAX
 
 #define NK_INCLUDE_FIXED_TYPES
 #define NK_INCLUDE_STANDARD_IO
 #define NK_INCLUDE_STANDARD_VARARGS
 #define NK_INCLUDE_DEFAULT_ALLOCATOR
+#define NK_BUTTON_TRIGGER_ON_RELEASE
 #define NK_IMPLEMENTATION
+
+#include <algorithm>
+namespace Gdiplus
+{
+	using std::min;
+	using std::max;
+}
 
 #include <windows.h>
 #include <objidl.h>
@@ -45,7 +54,7 @@ struct gdip_context
 	Gdiplus::Pen* pen;
 	Gdiplus::SolidBrush* brush;
 	Gdiplus::StringFormat* format;
-	Gdiplus::FontCollection* fontCollection[10];
+	Gdiplus::PrivateFontCollection* fontCollection[10];
 	INT curFontCollection;
 
 	nk_context_t nk_ctx;
@@ -98,13 +107,13 @@ static void nk_gdip_stroke_rect(gdip_context& gdip, INT x, INT y, INT w, INT h, 
 	{
 		INT d = 2 * r;
 		gdip.graphics->DrawArc(gdip.pen, x, y, d, d, 180, 90);
-		gdip.graphics->DrawLine(gdip.pen, x + r, y, x + w - r, y);
+		gdip.graphics->DrawLine(gdip.pen, x + r - 1, y, x + w - r + 1, y);
 		gdip.graphics->DrawArc(gdip.pen, x + w - d, y, d, d, 270, 90);
-		gdip.graphics->DrawLine(gdip.pen, x + w, y + r, x + w, y + h - r);
+		gdip.graphics->DrawLine(gdip.pen, x + w, y + r - 1, x + w, y + h - r + 1);
 		gdip.graphics->DrawArc(gdip.pen, x + w - d, y + h - d, d, d, 0, 90);
-		gdip.graphics->DrawLine(gdip.pen, x, y + r, x, y + h - r);
+		gdip.graphics->DrawLine(gdip.pen, x, y + r - 1, x, y + h - r + 1);
 		gdip.graphics->DrawArc(gdip.pen, x, y + h - d, d, d, 90, 90);
-		gdip.graphics->DrawLine(gdip.pen, x + r, y + h, x + w - r, y + h);
+		gdip.graphics->DrawLine(gdip.pen, x + r - 1, y + h, x + w - r + 1, y + h);
 	}
 }
 
@@ -117,14 +126,24 @@ static void nk_gdip_fill_rect(gdip_context& gdip, INT x, INT y, INT w, INT h, IN
 	}
 	else
 	{
+		// FIXED
 		INT d = 2 * r;
+		gdip.graphics->FillRectangle(gdip.brush, x + r, y, w - d, h);
+		gdip.graphics->FillRectangle(gdip.brush, x, y + r, r + 1, h - d);
+		gdip.graphics->FillRectangle(gdip.brush, x + w - r - 1, y + r, r + 1, h - d);
+		gdip.graphics->FillEllipse(gdip.brush, x, y, d, d);
+		gdip.graphics->FillEllipse(gdip.brush, x + w - d, y, d, d);
+		gdip.graphics->FillEllipse(gdip.brush, x + w - d, y + h - d, d, d);
+		gdip.graphics->FillEllipse(gdip.brush, x, y + h - d, d, d);
+
+		/*INT d = 2 * r;
 		gdip.graphics->FillRectangle(gdip.brush, x + r, y, w - d, h);
 		gdip.graphics->FillRectangle(gdip.brush, x, y + r, r, h - d);
 		gdip.graphics->FillRectangle(gdip.brush, x + w - r, y + r, r, h - d);
 		gdip.graphics->FillPie(gdip.brush, x, y, d, d, 180, 90);
 		gdip.graphics->FillPie(gdip.brush, x + w - d, y, d, d, 270, 90);
 		gdip.graphics->FillPie(gdip.brush, x + w - d, y + h - d, d, d, 0, 90);
-		gdip.graphics->FillPie(gdip.brush, x, y + h - d, d, d, 90, 90);
+		gdip.graphics->FillPie(gdip.brush, x, y + h - d, d, d, 90, 90);*/
 	}
 }
 
@@ -228,10 +247,10 @@ static void nk_gdip_draw_text(gdip_context& gdip, INT x, INT y, INT w, INT h, st
 	}
 
 	gdip.brush->SetColor(convert_color(color));
-	gdip.graphics->DrawString(text.c_str(), text.size(), font->handle, layout, gdip.format, gdip.brush);
+	gdip.graphics->DrawString(text.c_str(), -1, font->handle, layout, gdip.format, gdip.brush);
 }
 
-static void nk_gdip_draw_image(gdip_context& gdip, short x, short y, unsigned short w, unsigned short h, nk_image_t image, nk_color_t color)
+static void nk_gdip_draw_image(gdip_context& gdip, short x, short y, unsigned short w, unsigned short h, nk_image_t image)
 {
 	gdip.graphics->DrawImage((Gdiplus::Image*)image.handle.ptr, x, y, w, h);
 }
@@ -302,7 +321,7 @@ NK_API GdipFont* nk_gdipfont_create(std::wstring name, Gdiplus::REAL size)
 	return font;
 }
 
-Gdiplus::FontCollection* nk_gdip_getCurFontCollection(gdip_context& gdip)
+Gdiplus::PrivateFontCollection* nk_gdip_getCurFontCollection(gdip_context& gdip)
 {
 	return gdip.fontCollection[gdip.curFontCollection];
 }
@@ -310,7 +329,7 @@ Gdiplus::FontCollection* nk_gdip_getCurFontCollection(gdip_context& gdip)
 NK_API GdipFont* nk_gdipfont_create_from_collection(gdip_context& gdip, Gdiplus::REAL size)
 {
 	GdipFont* font = new GdipFont();
-	Gdiplus::FontCollection* fontCollection = nk_gdip_getCurFontCollection(gdip);
+	Gdiplus::PrivateFontCollection* fontCollection = nk_gdip_getCurFontCollection(gdip);
 	
 	INT count = fontCollection->GetFamilyCount();
 	if (count == 0)
@@ -334,7 +353,7 @@ NK_API GdipFont* nk_gdipfont_create_from_collection(gdip_context& gdip, Gdiplus:
 		return nullptr;
 	}
 
-	if (font->handle = new Gdiplus::Font(&families[count - 1], size, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel))
+	if (!(font->handle = new Gdiplus::Font(&families[count - 1], size, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel)))
 	{
 		return nullptr;
 	}
@@ -349,13 +368,13 @@ NK_API GdipFont* nk_gdipfont_create_from_memory(gdip_context& gdip, const void* 
 {
 	if (!nk_gdip_getCurFontCollection(gdip))
 	{
-		if (gdip.fontCollection[gdip.curFontCollection] = new Gdiplus::PrivateFontCollection())
+		if (!(gdip.fontCollection[gdip.curFontCollection] = new Gdiplus::PrivateFontCollection))
 		{
 			return nullptr;
 		}
 	}
 
-	Gdiplus::PrivateFontCollection* privateFontCollection = (Gdiplus::PrivateFontCollection*)nk_gdip_getCurFontCollection(gdip);
+	Gdiplus::PrivateFontCollection* privateFontCollection = nk_gdip_getCurFontCollection(gdip);
 	if (privateFontCollection->AddMemoryFont(membuf, membufSize))
 	{
 		return nullptr;
@@ -368,13 +387,13 @@ NK_API GdipFont* nk_gdipfont_create_from_file(gdip_context& gdip, std::wstring f
 {
 	if (!nk_gdip_getCurFontCollection(gdip))
 	{
-		if (gdip.fontCollection[gdip.curFontCollection] = new Gdiplus::PrivateFontCollection())
+		if (!(gdip.fontCollection[gdip.curFontCollection] = new Gdiplus::PrivateFontCollection))
 		{
 			return nullptr;
 		}
 	}
 
-	Gdiplus::PrivateFontCollection* privateFontCollection = (Gdiplus::PrivateFontCollection*)nk_gdip_getCurFontCollection(gdip);
+	Gdiplus::PrivateFontCollection* privateFontCollection = nk_gdip_getCurFontCollection(gdip);
 	if (privateFontCollection->AddFontFile(filename.c_str()))
 	{
 		return nullptr;
@@ -397,7 +416,7 @@ static float nk_gdipfont_get_text_width(nk_handle handle, float height, const ch
 	std::wstring string = std::wstring(text, text + len);
 
 	Gdiplus::RectF bbox;
-	nk_gdipfont_get_text_width_gdip_graphics->MeasureString(string.c_str(), string.size(), font->handle, layout, &bbox);
+	nk_gdipfont_get_text_width_gdip_graphics->MeasureString(string.c_str(), -1, font->handle, layout, &bbox);
 	return bbox.Width;
 }
 
@@ -509,8 +528,9 @@ NK_API gdip_context nk_gdip_init(HWND hwnd, unsigned int width, unsigned int hei
 	gdip.pen = new Gdiplus::Pen(Gdiplus::Color::Black, 1.0f),
 	gdip.brush = new Gdiplus::SolidBrush(0);
 	gdip.format = new Gdiplus::StringFormat(Gdiplus::StringFormatFlagsNoFitBlackBox |
-		Gdiplus::StringFormatFlagsMeasureTrailingSpaces | Gdiplus::StringFormatFlagsNoWrap |
+		Gdiplus::StringFormatFlagsMeasureTrailingSpaces |Gdiplus::StringFormatFlagsNoWrap |
 		Gdiplus::StringFormatFlagsNoClip);
+	gdip.format->SetTrimming(Gdiplus::StringTrimmingNone);
 
 	for (int i = 0; i < sizeof(gdip.fontCollection) / sizeof(gdip.fontCollection[0]); i++)
 	{
@@ -725,8 +745,9 @@ NK_API void nk_gdip_shutdown(gdip_context& gdip)
 {
 	for (int i = 0; i < gdip.curFontCollection; i++)
 	{
-		delete &gdip.fontCollection[i];
+		delete gdip.fontCollection[i];
 	}
+
 	delete gdip.window;
 	delete gdip.graphics;
 	nk_gdipfont_get_text_width_gdip_graphics = nullptr;
@@ -804,7 +825,7 @@ NK_API void nk_gdip_prerender_gui(gdip_context& gdip, nk_anti_aliasing AA)
 		case NK_COMMAND_TEXT: {
 			const nk_command_text* t = (const nk_command_text*)cmd;
 			nk_gdip_draw_text(gdip, t->x, t->y, t->w, t->h,
-				std::wstring(t->string, t->string+ t->length),
+				std::wstring(t->string, t->string + t->length),
 				(GdipFont*)t->font->userdata.ptr, t->foreground);
 		} break;
 		case NK_COMMAND_CURVE: {
@@ -814,7 +835,7 @@ NK_API void nk_gdip_prerender_gui(gdip_context& gdip, nk_anti_aliasing AA)
 		} break;
 		case NK_COMMAND_IMAGE: {
 			const nk_command_image* i = (const nk_command_image*)cmd;
-			nk_gdip_draw_image(gdip, i->x, i->y, i->w, i->h, i->img, i->col);
+			nk_gdip_draw_image(gdip, i->x, i->y, i->w, i->h, i->img);
 		} break;
 		case NK_COMMAND_RECT_MULTI_COLOR:
 		case NK_COMMAND_ARC:
