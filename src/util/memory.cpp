@@ -52,7 +52,7 @@ uintptr_t memory::findPattern(HMODULE hModule, pattern_t pattern)
 
 			if (found)
 			{
-				printf("%s %X\n", pattern.patternString.c_str(), codeBase + offset + pattern.offset);
+				//printf("%s %X\n", pattern.patternString.c_str(), codeBase + offset + pattern.offset);
 				result = codeBase + offset + pattern.offset;
 				break;
 			}

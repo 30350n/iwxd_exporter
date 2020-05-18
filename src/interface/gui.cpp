@@ -5,17 +5,30 @@
 
 namespace gui
 {
-	enum class gui_tab
+	enum class tab
 	{
 		MAIN,
 		ADVANCED,
 		ABOUT,
 	};
 
+	enum class fps
+	{
+		FPS25,
+		FPS50,
+		FPS100,
+	};
+
+	enum class timescale
+	{
+		X1,
+		X10,
+	};
+
 	void main()
 	{
 		uint16_t width = 300;
-		uint16_t height = 500;
+		uint16_t height = 350;
 
 		auto gray15 = nk_rgb(15, 15, 15);
 		auto gray26 = nk_rgb(26, 26, 26);
@@ -30,29 +43,41 @@ namespace gui
 		auto iwxd_icon = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::b_logo_png, rcs::img::b_logo_png_size);
 		wnd.setIcon(iwxd_icon);
 
-		auto gui_reference = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::iw3d_ui_png, rcs::img::iw3d_ui_png_size);
-		auto testImage = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::testImage_png, rcs::img::testImage_png_size);
-
+		auto about = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::about_png, rcs::img::about_png_size);
 		auto rewindButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::rewindButton_png, rcs::img::rewindButton_png_size);
 		auto recordButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::recordButton_png, rcs::img::recordButton_png_size);
 		auto stopButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::stopButton_png, rcs::img::stopButton_png_size);
+		auto playButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::playButton_png, rcs::img::playButton_png_size);
+		auto pauseButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::pauseButton_png, rcs::img::pauseButton_png_size);
+		auto exportMapButton = nk_gdip_load_image_from_memory(wnd.gdip, rcs::img::exportMapButton_png, rcs::img::exportMapButton_png_size);
 
+		GdipFont* consolas12 = nk_gdipfont_create(L"Consolas", 12);
+		GdipFont* modernSans12 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 12);
+		GdipFont* modernSans14 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 14);
 		GdipFont* modernSans16 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 16);
 		nk_gdip_set_font(wnd.gdip, modernSans16);
 
-		nk_style_button tabButtonStyle = wnd.gdip.nk_ctx.style.button;
-		tabButtonStyle.border = 0;
-		tabButtonStyle.rounding = 0;
-		tabButtonStyle.normal = nk_style_item_color(gray15);
-		tabButtonStyle.hover = nk_style_item_color(gray40);
-		tabButtonStyle.active = nk_style_item_color(backgroundColor);
+		nk_style_property* globalPropStyle = &wnd.gdip.nk_ctx.style.property;
+		globalPropStyle->border = 2;
+		globalPropStyle->rounding = 5;
 
-		nk_style_button activeTabButtonStyle = wnd.gdip.nk_ctx.style.button;
-		activeTabButtonStyle.border = 0;
-		activeTabButtonStyle.rounding = 0;
-		activeTabButtonStyle.normal = nk_style_item_color(backgroundColor);
-		activeTabButtonStyle.hover = nk_style_item_color(backgroundColor);
-		activeTabButtonStyle.active = nk_style_item_color(backgroundColor);
+		nk_style_window* globalWindowStyle = &wnd.gdip.nk_ctx.style.window;
+		globalWindowStyle->border = 0;
+		globalWindowStyle->padding = nk_vec2(0, 0);
+		globalWindowStyle->background = backgroundColor;
+		globalWindowStyle->fixed_background = nk_style_item_color(backgroundColor);
+
+		nk_style_button tabStyle = wnd.gdip.nk_ctx.style.button;
+		tabStyle.border = 0;
+		tabStyle.rounding = 0;
+		tabStyle.normal = nk_style_item_color(gray15);
+		tabStyle.hover = nk_style_item_color(gray40);
+		tabStyle.active = nk_style_item_color(backgroundColor);
+
+		nk_style_button activeTabStyle = tabStyle;
+		activeTabStyle.normal = nk_style_item_color(backgroundColor);
+		activeTabStyle.hover = nk_style_item_color(backgroundColor);
+		activeTabStyle.active = nk_style_item_color(backgroundColor);
 
 		nk_style_button bigButtonStyle = wnd.gdip.nk_ctx.style.button;
 		bigButtonStyle.border = 2;
@@ -62,9 +87,28 @@ namespace gui
 		bigButtonStyle.hover = nk_style_item_color(gray60);
 		bigButtonStyle.active = nk_style_item_color(gray80);
 
+		nk_style_button smallButtonStyle = wnd.gdip.nk_ctx.style.button;
+		smallButtonStyle.border = 1;
+		smallButtonStyle.rounding = 3;
+
+		nk_style_button activeSmallButtonStyle = smallButtonStyle;
+		activeSmallButtonStyle.normal = nk_style_item_color(gray80);
+		activeSmallButtonStyle.hover = nk_style_item_color(gray80);
+		activeSmallButtonStyle.active = nk_style_item_color(gray80);
 
 		bool isRecording = false;
-		gui_tab tab = gui_tab::MAIN;
+		bool demoIsPlaying = false;
+		tab topTab = tab::MAIN;
+		fps demoFps = fps::FPS50;
+		timescale demoTimescale = timescale::X1;
+
+		int mergeMapSurfaces = 0;
+		int combineMapSurfaces = 0;
+		int mergeMapXModels = 0;
+
+		int mergeDemoXModels = 0;
+		int autoExportMap = 0;
+		int demoTimeStep = 20;
 
 		while (wnd.handleInput())
 		{
@@ -73,40 +117,33 @@ namespace gui
 			auto bounds = nk_rect(-1, -1, (float)(width + 1), (float)(height + 1));
 			if (nk_begin(ctx, "", bounds, NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND))
 			{
-				ctx->style.window.border = 0;
-				ctx->style.window.padding = nk_vec2(0, 0);
-				ctx->style.window.background = backgroundColor;
-				ctx->style.window.fixed_background = nk_style_item_color(backgroundColor);
+				nk_layout_space_begin(ctx, NK_STATIC, height, INT_MAX);
 
-				auto canvas = nk_window_get_canvas(ctx);
-				//nk_draw_image(canvas, nk_rect(0, 0, width, height), &gui_reference, nk_white);
-
-				nk_layout_space_begin(ctx, NK_STATIC, 500, INT_MAX);
-
-				if (tab == gui_tab::MAIN)
+				nk_layout_space_push(ctx, nk_rect(0, 0, 101, 25));
+				if (nk_button_label_styled(ctx, topTab == tab::MAIN ? &activeTabStyle : &tabStyle, "MAIN"))
 				{
-					nk_layout_space_push(ctx, nk_rect(0, 0, 101, 25));
-					nk_button_label_styled(ctx, &activeTabButtonStyle, "MAIN");
+					topTab = tab::MAIN;
+				}
+				nk_layout_space_push(ctx, nk_rect(100, 0, 101, 25));
+				if (nk_button_label_styled(ctx, topTab == tab::ADVANCED ? &activeTabStyle : &tabStyle, "ADVANCED"))
+				{
+					topTab = tab::ADVANCED;
+				}
+				nk_layout_space_push(ctx, nk_rect(200, 0, 101, 25));
+				if (nk_button_label_styled(ctx, topTab == tab::ABOUT ? &activeTabStyle : &tabStyle, "ABOUT"))
+				{
+					topTab = tab::ABOUT;
+				}
 
-					nk_layout_space_push(ctx, nk_rect(100, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "ADVANCED"))
-					{
-						tab = gui_tab::ADVANCED;
-					}
-
-					nk_layout_space_push(ctx, nk_rect(200, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "ABOUT"))
-					{
-						tab = gui_tab::ABOUT;
-					}
-
-					nk_layout_space_push(ctx, nk_rect(15, 60, 80, 80));
+				if (topTab == tab::MAIN)
+				{
+					nk_layout_space_push(ctx, nk_rect(15, 50, 80, 80));
 					if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
 					{
 						// TODO: rewind
 					}
 
-					nk_layout_space_push(ctx, nk_rect(110, 60, 80, 80));
+					nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
 					if (!isRecording)
 					{
 						if (nk_button_image_styled(ctx, &bigButtonStyle, recordButton))
@@ -121,44 +158,89 @@ namespace gui
 							isRecording = false;
 						}
 					}
+
+					nk_gdip_set_font(wnd.gdip, consolas12);
+					nk_layout_space_push(ctx, nk_rect(205, 50, 37, 25));
+					if (nk_button_label_styled(ctx, demoTimescale == timescale::X1 ? &activeSmallButtonStyle : &smallButtonStyle, "x1"))
+					{
+						demoTimescale = timescale::X1;
+					}
+					nk_layout_space_push(ctx, nk_rect(248, 50, 37, 25));
+					if (nk_button_label_styled(ctx, demoTimescale == timescale::X10 ? &activeSmallButtonStyle : &smallButtonStyle, "x10"))
+					{
+						demoTimescale = timescale::X10;
+					}
+					nk_gdip_set_font(wnd.gdip, modernSans16);
 				
-					nk_layout_space_push(ctx, nk_rect(205, 60, 80, 80));
-					nk_button_image_styled(ctx, &bigButtonStyle, testImage);
+					nk_layout_space_push(ctx, nk_rect(205, 80, 80, 50));
+					if (demoIsPlaying)
+					{
+						if (nk_button_image_styled(ctx, &bigButtonStyle, pauseButton))
+						{
+							demoIsPlaying = false;
+						}
+					}
+					else
+					{
+						if (nk_button_image_styled(ctx, &bigButtonStyle, playButton))
+						{
+							demoIsPlaying = true;
+						}
+					}
+
+					nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
+					if (nk_button_image_styled(ctx, &bigButtonStyle, exportMapButton))
+					{
+						// TODO: export Map
+					}
 				}
-				else if (tab == gui_tab::ADVANCED)
+				else if (topTab == tab::ADVANCED)
 				{
-					nk_layout_space_push(ctx, nk_rect(0, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "MAIN"))
-					{
-						tab = gui_tab::MAIN;
-					}
+					float ysize = 25;
+					float yinc = ysize;
+					float ypos = 75;
 
-					nk_layout_space_push(ctx, nk_rect(100, 0, 101, 25));
-					nk_button_label_styled(ctx, &activeTabButtonStyle, "ADVANCED");
+					float xOffset = 50;
+					float xSize = width - xOffset * 2;
 
-					nk_layout_space_push(ctx, nk_rect(200, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "ABOUT"))
-					{
-						tab = gui_tab::ABOUT;
-					}
+					nk_layout_space_push(ctx, nk_rect(0, 35, width, 40));
+					nk_label(ctx, "DEMO OPTIONS", NK_TEXT_CENTERED);
+					nk_layout_space_push(ctx, nk_rect(0, ypos + yinc * 3 + 20, width, 40));
+					nk_label(ctx, "MAP OPTIONS", NK_TEXT_CENTERED);
+
+					nk_gdip_set_font(wnd.gdip, consolas12);
+
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
+					nk_checkbox_label(ctx, "Auto Export Map", &autoExportMap);
+					ypos += yinc;
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
+					nk_checkbox_label(ctx, "Merge XModels", &mergeDemoXModels);
+					ypos += yinc;
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos + 2.5f, xSize, ysize - 5));
+					nk_property_int(ctx, "Time Step (ms)", 1, &demoTimeStep, 1000, 10, 1);
+					ypos += yinc + 20 + 40;
+
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
+					nk_checkbox_label(ctx, "Combine Surfaces", &combineMapSurfaces);
+					ypos += yinc;
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
+					nk_checkbox_label(ctx, "Merge Surfaces", &mergeMapSurfaces);
+					ypos += yinc;
+					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
+					nk_checkbox_label(ctx, "Merge XModels", &mergeMapXModels);
+
+					nk_gdip_set_font(wnd.gdip, modernSans16);
 				}
-				else if (tab == gui_tab::ABOUT)
+				else if (topTab == tab::ABOUT)
 				{
-					nk_layout_space_push(ctx, nk_rect(0, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "MAIN"))
-					{
-						tab = gui_tab::MAIN;
-					}
-
-					nk_layout_space_push(ctx, nk_rect(100, 0, 101, 25));
-					if (nk_button_label_styled(ctx, &tabButtonStyle, "ADVANCED"))
-					{
-						tab = gui_tab::ADVANCED;
-					}
-
-					nk_layout_space_push(ctx, nk_rect(200, 0, 101, 25));
-					nk_button_label_styled(ctx, &activeTabButtonStyle, "ABOUT");
+					auto canvas = nk_window_get_canvas(ctx);
+					nk_draw_image(canvas, nk_rect(0, 25, about.w, about.h), &about, nk_white);
 				}
+
+				nk_gdip_set_font(wnd.gdip, modernSans12);
+				nk_layout_space_push(ctx, nk_rect(0, (float)(height - 25), 300, 25));
+				nk_label(ctx, "Created by Bobbe and luckyy", NK_TEXT_ALIGN_CENTERED);
+				nk_gdip_set_font(wnd.gdip, modernSans16);
 
 				nk_layout_space_end(ctx);
 			}
@@ -170,13 +252,17 @@ namespace gui
 
 		nk_gdip_image_free(wnd.gdip, iwxd_icon);
 
-		nk_gdip_image_free(wnd.gdip, gui_reference);
-		nk_gdip_image_free(wnd.gdip, testImage);
-
+		nk_gdip_image_free(wnd.gdip, about);
 		nk_gdip_image_free(wnd.gdip, rewindButton);
 		nk_gdip_image_free(wnd.gdip, recordButton);
 		nk_gdip_image_free(wnd.gdip, stopButton);
+		nk_gdip_image_free(wnd.gdip, playButton);
+		nk_gdip_image_free(wnd.gdip, pauseButton);
+		nk_gdip_image_free(wnd.gdip, exportMapButton);
 
+		nk_gdipfont_del(consolas12);
+		nk_gdipfont_del(modernSans12);
+		nk_gdipfont_del(modernSans14);
 		nk_gdipfont_del(modernSans16);
 	}
 };

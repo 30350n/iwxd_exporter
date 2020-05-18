@@ -55,9 +55,13 @@
     <ClInclude Include="src\exporter\image.hpp" />
     <ClInclude Include="src\resources\fnt\fnt.hpp" />
     <ClInclude Include="src\resources\fnt\ModernSans_Light_otf.hpp" />
+    <ClInclude Include="src\resources\img\about_png.hpp" />
     <ClInclude Include="src\resources\img\b_logo_png.hpp" />
+    <ClInclude Include="src\resources\img\exportMapButton_png.hpp" />
     <ClInclude Include="src\resources\img\img.hpp" />
     <ClInclude Include="src\resources\img\iw3d_ui_png.hpp" />
+    <ClInclude Include="src\resources\img\pauseButton_png.hpp" />
+    <ClInclude Include="src\resources\img\playButton_png.hpp" />
     <ClInclude Include="src\resources\img\recordButton_png.hpp" />
     <ClInclude Include="src\resources\img\rewindButton_png.hpp" />
     <ClInclude Include="src\resources\img\stopButton_png.hpp" />
