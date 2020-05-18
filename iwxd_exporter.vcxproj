@@ -29,7 +29,7 @@
     <ClCompile Include="src\games\shared.cpp" />
     <ClCompile Include="src\games\t6_old.cpp" />
     <ClCompile Include="src\exporter\image.cpp" />
-    <ClCompile Include="src\interface\gui.cpp" />
+    <ClCompile Include="src\ui\gui.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\util\math.cpp" />
     <ClCompile Include="src\util\memory.cpp" />
@@ -41,6 +41,7 @@
     <ClInclude Include="deps\zip\src\zip.h" />
     <ClInclude Include="src\exporter\coddemo.hpp" />
     <ClInclude Include="src\exporter\codmap.hpp" />
+    <ClInclude Include="src\exporter\codinterface.hpp" />
     <ClInclude Include="src\games\h1_old.hpp" />
     <ClInclude Include="src\games\iw3.hpp" />
     <ClCompile Include="src\exporter\codmap.cpp" />
@@ -49,9 +50,9 @@
     <ClInclude Include="src\exporter\codshared.hpp" />
     <ClInclude Include="src\games\shared.hpp" />
     <ClInclude Include="src\games\t6_old.hpp" />
-    <ClInclude Include="src\interface\window.hpp" />
-    <ClInclude Include="src\interface\gui.hpp" />
-    <ClInclude Include="src\interface\nuklear_gdip.hpp" />
+    <ClInclude Include="src\ui\window.hpp" />
+    <ClInclude Include="src\ui\gui.hpp" />
+    <ClInclude Include="src\ui\nuklear_gdip.hpp" />
     <ClInclude Include="src\exporter\image.hpp" />
     <ClInclude Include="src\resources\fnt\fnt.hpp" />
     <ClInclude Include="src\resources\fnt\ModernSans_Light_otf.hpp" />

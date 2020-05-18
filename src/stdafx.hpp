@@ -18,5 +18,6 @@
 #include <algorithm>
 #include <functional>
 #include <filesystem>
+#include <mutex>
 
 #include <util/util.hpp>

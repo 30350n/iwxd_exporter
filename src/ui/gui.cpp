@@ -25,7 +25,7 @@ namespace gui
 		X10,
 	};
 
-	void main()
+	void main(codinterface::exporter& exporter)
 	{
 		uint16_t width = 300;
 		uint16_t height = 350;
@@ -96,7 +96,6 @@ namespace gui
 		activeSmallButtonStyle.hover = nk_style_item_color(gray80);
 		activeSmallButtonStyle.active = nk_style_item_color(gray80);
 
-		bool isRecording = false;
 		bool demoIsPlaying = false;
 		tab topTab = tab::MAIN;
 		fps demoFps = fps::FPS50;
@@ -113,6 +112,8 @@ namespace gui
 		while (wnd.handleInput())
 		{
 			auto ctx = &wnd.gdip.nk_ctx;
+
+			auto output = exporter.getOutput();
 			
 			auto bounds = nk_rect(-1, -1, (float)(width + 1), (float)(height + 1));
 			if (nk_begin(ctx, "", bounds, NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND))
@@ -144,18 +145,18 @@ namespace gui
 					}
 
 					nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
-					if (!isRecording)
+					if (!output.isRecording)
 					{
 						if (nk_button_image_styled(ctx, &bigButtonStyle, recordButton))
 						{
-							isRecording = true;
+							exporter.setCommand(codinterface::command::START_RECORDING);
 						}
 					}
 					else
 					{
 						if (nk_button_image_styled(ctx, &bigButtonStyle, stopButton))
 						{
-							isRecording = false;
+							exporter.setCommand(codinterface::command::STOP_RECORDING);
 						}
 					}
 
@@ -249,6 +250,8 @@ namespace gui
 			nk_gdip_render(wnd.gdip, NK_ANTI_ALIASING_ON, nk_black);
 		}
 
+		exporter.setCommand(codinterface::command::QUIT);
+		while (!exporter.getOutput().quit) {}
 
 		nk_gdip_image_free(wnd.gdip, iwxd_icon);
 

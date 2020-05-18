@@ -1,12 +1,7 @@
-#include <interface/gui.hpp>
 #include <stdafx.hpp>
+#include <ui/gui.hpp>
 
-#include <exporter/coddemo.hpp>
-#include <exporter/codmap.hpp>
-
-#include <games/iw3.hpp>
-
-struct game_t
+/*struct game_t
 {
 	std::function<bool(HMODULE)> init;
 	std::function<void()> cleanup;
@@ -22,12 +17,8 @@ std::map<std::string, game_t> games
 	{ "iw3mp.exe", { IW3::init, IW3::cleanup, coddemo::record_start<IW3>, coddemo::record_stop<IW3>, codmap::exportMap<IW3> } },
 };
 
-HMODULE dll_hModule;
-HMODULE game_hModule;
-std::string gameName;
 game_t game;
 
-void quit();
 void c_quit();
 void c_kill();
 void c_help();
@@ -45,17 +36,43 @@ std::map<std::string, std::function<void()>> commands
 	{ "export_map", c_export_map },
 };
 
+void testF(size_t& progress, bool& status, int input)
+{
+	return;
+}*/
+
+void quit();
+
+std::string gameName;
+HMODULE dll_hModule;
+HMODULE game_hModule;
+
 void mainloop()
 {
+#ifdef _DEBUG
 	AllocConsole();
+	HWND consoleWindow = GetConsoleWindow();
 	SetConsoleTitle("IWXD");
 
 	FILE* fp;
 	freopen_s(&fp, "CONIN$", "r", stdin);
 	freopen_s(&fp, "CONOUT$", "w", stdout);
 	freopen_s(&fp, "CONOUT$", "w", stderr);
+#endif
 
-	game_hModule = GetModuleHandleA(NULL);
+	auto exporter = codinterface::exporter();
+	exporter.start();
+	gui::main(exporter);
+	exporter.stop();
+
+#ifdef _DEBUG
+	FreeConsole();
+	PostMessage(consoleWindow, WM_CLOSE, 0, 0);
+#endif
+
+	FreeLibraryAndExitThread(dll_hModule, 0);
+
+	/*game_hModule = GetModuleHandleA(NULL);
 	char path[512];
 	GetModuleFileNameA(game_hModule, path, 512);
 	gameName = &path[std::string(path).find_last_of("\\") + 1];
@@ -75,11 +92,9 @@ void mainloop()
 		getchar();
 		quit();
 		return;
-	}
+	}*/
 
-	gui::main();
-
-	c_help();
+	/*c_help();
 
 	while (true)
 	{
@@ -103,18 +118,15 @@ void mainloop()
 		{
 			printf("Unknown command: %s\n", input.c_str());
 		}
-	}
+	}*/
 }
 
 void quit()
 {
-	HWND consoleWindow = GetConsoleWindow();
-	FreeConsole();
-	PostMessage(consoleWindow, WM_CLOSE, 0, 0);
-	FreeLibraryAndExitThread(dll_hModule, 0);
+	
 }
 
-void c_quit()
+/*void c_quit()
 {
 	game.cleanup();
 	quit();
@@ -166,7 +178,7 @@ void c_record_demo()
 void c_export_map()
 {
 	game.export_map(true, true);
-}
+}*/
 
 BOOL WINAPI DllMain(HMODULE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
 {

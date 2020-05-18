@@ -1,7 +1,7 @@
-#include "../stdafx.hpp"
-#include "../memory.hpp"
-#include "../coddemo.hpp"
-#include "../codmap.hpp"
+#include <stdafx.hpp>
+#include <util/memory.hpp>
+#include <exporter/coddemo.hpp>
+#include <exporter/codmap.hpp>
 #include "iw3.hpp"
 
 uintptr_t IW3::Dvar_FindVar_Address1;
