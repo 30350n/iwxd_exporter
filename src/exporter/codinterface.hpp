@@ -14,6 +14,7 @@ namespace codinterface
 		NONE,
 		START_RECORDING,
 		STOP_RECORDING,
+		EXPORT_MAP,
 		QUIT,
 	};
 
@@ -36,10 +37,29 @@ namespace codinterface
 		output_interface output;
 	};
 
+	struct gamedef
+	{
+		std::function<bool(HMODULE)> init;
+		std::function<void()> cleanup;
+
+		std::function<bool()> isDemoLoaded;
+		std::function<void()> record_start;
+		std::function<void(bool merge)> record_stop;
+
+		std::function<bool()> isMapLoaded;
+		std::function<void(bool overwrite, bool merge)> export_map;
+	};
+
 	class exporter
 	{
-		private:
+		struct sharedData
+		{
 			export_interface exportInterface;
+			gamedef game;
+		};
+
+		private:
+			sharedData shared;
 			HANDLE hThread;
 
 			static void clearCommand(export_interface* exportInterface)
@@ -51,7 +71,9 @@ namespace codinterface
 
 			static DWORD WINAPI thread(LPVOID lpParameter)
 			{
-				auto exportInterface = (export_interface*)lpParameter;
+				auto params = (sharedData*)lpParameter;
+				auto exportInterface = &params->exportInterface;
+				auto game = &params->game;
 
 				while (true)
 				{
@@ -79,6 +101,11 @@ namespace codinterface
 							}
 							clearCommand(exportInterface);
 							break;
+
+						case command::EXPORT_MAP:
+							game->export_map(true, true);
+							clearCommand(exportInterface);
+							break;
 					}
 				}
 
@@ -86,9 +113,14 @@ namespace codinterface
 			}
 
 		public:
+			exporter(gamedef game)
+			{
+				this->shared.game = game;
+			}
+
 			void start()
 			{
-				this->hThread = CreateThread(NULL, 0, exporter::thread, &this->exportInterface, 0, NULL);
+				this->hThread = CreateThread(NULL, 0, exporter::thread, &this->shared.exportInterface, 0, NULL);
 			}
 
 			void stop()
@@ -98,14 +130,24 @@ namespace codinterface
 
 			void setCommand(command cmd)
 			{
-				this->exportInterface.inputMutex.lock();
-				this->exportInterface.input.cmd = cmd;
-				this->exportInterface.inputMutex.unlock();
+				this->shared.exportInterface.inputMutex.lock();
+				this->shared.exportInterface.input.cmd = cmd;
+				this->shared.exportInterface.inputMutex.unlock();
+			}
+
+			bool isDemoLoaded()
+			{
+				return this->shared.game.isDemoLoaded();
+			}
+
+			bool isMapLoaded()
+			{
+				return this->shared.game.isMapLoaded();
 			}
 
 			output_interface getOutput()
 			{
-				return this->exportInterface.output;
+				return this->shared.exportInterface.output;
 			}
 	};
 };

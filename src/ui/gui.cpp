@@ -53,7 +53,6 @@ namespace gui
 
 		GdipFont* consolas12 = nk_gdipfont_create(L"Consolas", 12);
 		GdipFont* modernSans12 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 12);
-		GdipFont* modernSans14 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 14);
 		GdipFont* modernSans16 = nk_gdipfont_create_from_memory(wnd.gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 16);
 		nk_gdip_set_font(wnd.gdip, modernSans16);
 
@@ -86,6 +85,13 @@ namespace gui
 		bigButtonStyle.normal = nk_style_item_color(gray50);
 		bigButtonStyle.hover = nk_style_item_color(gray60);
 		bigButtonStyle.active = nk_style_item_color(gray80);
+
+		nk_style_button inactiveBox = wnd.gdip.nk_ctx.style.button;
+		inactiveBox.border = 1;
+		inactiveBox.rounding = 3;
+		inactiveBox.normal = nk_style_item_color(gray50);
+		inactiveBox.hover = nk_style_item_color(gray50);
+		inactiveBox.active = nk_style_item_color(gray50);
 
 		nk_style_button smallButtonStyle = wnd.gdip.nk_ctx.style.button;
 		smallButtonStyle.border = 1;
@@ -138,61 +144,77 @@ namespace gui
 
 				if (topTab == tab::MAIN)
 				{
-					nk_layout_space_push(ctx, nk_rect(15, 50, 80, 80));
-					if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
+					if (exporter.isDemoLoaded())
 					{
-						// TODO: rewind
-					}
-
-					nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
-					if (!output.isRecording)
-					{
-						if (nk_button_image_styled(ctx, &bigButtonStyle, recordButton))
+						nk_layout_space_push(ctx, nk_rect(15, 50, 80, 80));
+						if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
 						{
-							exporter.setCommand(codinterface::command::START_RECORDING);
+							// TODO: rewind
 						}
-					}
-					else
-					{
-						if (nk_button_image_styled(ctx, &bigButtonStyle, stopButton))
-						{
-							exporter.setCommand(codinterface::command::STOP_RECORDING);
-						}
-					}
 
-					nk_gdip_set_font(wnd.gdip, consolas12);
-					nk_layout_space_push(ctx, nk_rect(205, 50, 37, 25));
-					if (nk_button_label_styled(ctx, demoTimescale == timescale::X1 ? &activeSmallButtonStyle : &smallButtonStyle, "x1"))
-					{
-						demoTimescale = timescale::X1;
-					}
-					nk_layout_space_push(ctx, nk_rect(248, 50, 37, 25));
-					if (nk_button_label_styled(ctx, demoTimescale == timescale::X10 ? &activeSmallButtonStyle : &smallButtonStyle, "x10"))
-					{
-						demoTimescale = timescale::X10;
-					}
-					nk_gdip_set_font(wnd.gdip, modernSans16);
+						nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
+						if (!output.isRecording)
+						{
+							if (nk_button_image_styled(ctx, &bigButtonStyle, recordButton))
+							{
+								exporter.setCommand(codinterface::command::START_RECORDING);
+							}
+						}
+						else
+						{
+							if (nk_button_image_styled(ctx, &bigButtonStyle, stopButton))
+							{
+								exporter.setCommand(codinterface::command::STOP_RECORDING);
+							}
+						}
+
+						nk_gdip_set_font(wnd.gdip, consolas12);
+						nk_layout_space_push(ctx, nk_rect(205, 50, 37, 25));
+						if (nk_button_label_styled(ctx, demoTimescale == timescale::X1 ? &activeSmallButtonStyle : &smallButtonStyle, "x1"))
+						{
+							demoTimescale = timescale::X1;
+						}
+						nk_layout_space_push(ctx, nk_rect(248, 50, 37, 25));
+						if (nk_button_label_styled(ctx, demoTimescale == timescale::X10 ? &activeSmallButtonStyle : &smallButtonStyle, "x10"))
+						{
+							demoTimescale = timescale::X10;
+						}
+						nk_gdip_set_font(wnd.gdip, modernSans16);
 				
-					nk_layout_space_push(ctx, nk_rect(205, 80, 80, 50));
-					if (demoIsPlaying)
-					{
-						if (nk_button_image_styled(ctx, &bigButtonStyle, pauseButton))
+						nk_layout_space_push(ctx, nk_rect(205, 80, 80, 50));
+						if (demoIsPlaying)
 						{
-							demoIsPlaying = false;
+							if (nk_button_image_styled(ctx, &bigButtonStyle, pauseButton))
+							{
+								demoIsPlaying = false;
+							}
+						}
+						else
+						{
+							if (nk_button_image_styled(ctx, &bigButtonStyle, playButton))
+							{
+								demoIsPlaying = true;
+							}
 						}
 					}
 					else
 					{
-						if (nk_button_image_styled(ctx, &bigButtonStyle, playButton))
-						{
-							demoIsPlaying = true;
-						}
+						nk_layout_space_push(ctx, nk_rect(15, 50, 270, 80));
+						nk_button_label_styled(ctx, &inactiveBox, "Load a demo to start recording!");
 					}
 
-					nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
-					if (nk_button_image_styled(ctx, &bigButtonStyle, exportMapButton))
+					if (exporter.isMapLoaded())
 					{
-						// TODO: export Map
+						nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
+						if (nk_button_image_styled(ctx, &bigButtonStyle, exportMapButton))
+						{
+							exporter.setCommand(codinterface::command::EXPORT_MAP);
+						}
+					}
+					else
+					{
+						nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
+						nk_button_label_styled(ctx, &inactiveBox, "Load a map to start exporting!");
 					}
 				}
 				else if (topTab == tab::ADVANCED)
@@ -265,7 +287,6 @@ namespace gui
 
 		nk_gdipfont_del(consolas12);
 		nk_gdipfont_del(modernSans12);
-		nk_gdipfont_del(modernSans14);
 		nk_gdipfont_del(modernSans16);
 	}
 };

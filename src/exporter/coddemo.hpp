@@ -91,25 +91,20 @@ namespace coddemo
 	extern util::table stringTable;
 
 	template<typename COD>
-	bool record_start()
+	bool isDemoLoaded()
 	{
 		std::string demoName = codshared::getDemoName<COD>();
-		if (demoName == "")
-		{
-			printf("Failed to start recording: Load a demo first!\n");
-			return false;
-		}
+		return demoName != "";
+	}
 
-		if (isRecording)
-		{
-			printf("Failed to start recording: Already recording!\n");
-			return false;
-		}
-
+	template<typename COD>
+	void record_start()
+	{
 		xmodelNameTable.clear();
 		materialNameTable.clear();
 		stringTable.clear();
 
+		std::string demoName = codshared::getDemoName<COD>();
 		uint64_t timeStamp = std::time(nullptr);
 		std::ostringstream filename;
 		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::EXTENSION_DEMO;
@@ -118,9 +113,11 @@ namespace coddemo
 		std::filesystem::create_directories(outputFilePath.parent_path());
 		if (!std::filesystem::exists(outputFilePath.parent_path()))
 		{
+#ifdef _DEBUG
 			printf("Failed to create directory: %s!\n", outputFilePath.parent_path().string().c_str());
 			printf("Failed to start recording!\n");
-			return false;
+#endif
+			return;
 		}
 
 		outputFile = std::ofstream(outputFilePath, std::ios::binary);
@@ -135,8 +132,6 @@ namespace coddemo
 
 		currentFrame = 0;
 		isRecording = true;
-
-		return true;
 	}
 
 	template<typename COD>

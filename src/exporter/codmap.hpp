@@ -47,6 +47,13 @@ namespace codmap
 	};
 
 	template<typename COD>
+	bool isMapLoaded()
+	{
+		std::string mapName = codshared::getMapName<COD>();
+		return mapName != "";
+	}
+
+	template<typename COD>
 	World getWorld(std::string name)
 	{
 		World result;
@@ -171,26 +178,24 @@ namespace codmap
 	void exportMap(bool overwrite, bool merge)
 	{
 		std::string mapName = codshared::getMapName<COD>();
-		if (mapName == "")
-		{
-			printf("Failed to export map: Load a map first!\n");
-			return;
-		}
-
 		std::string outputFileName = mapName + "." + COD::EXTENSION_MAP;
 		std::filesystem::path outputFilePath = COD::DIRECTORY / MAIN_DIRECTORY / outputFileName;
 
 		std::filesystem::create_directories(outputFilePath.parent_path());
 		if (!std::filesystem::exists(outputFilePath.parent_path()))
 		{
+#ifdef _DEBUG
 			printf("Failed to create directory: %s!\n", outputFilePath.parent_path().string().c_str());
 			printf("Failed to export map!\n");
+#endif
 			return;
 		}
 
 		if (std::filesystem::exists(outputFilePath) && !overwrite)
 		{
+#ifdef _DEBUG
 			printf("Skipped exporting map: %s already exists.\n", outputFileName.c_str());
+#endif
 			return;
 		}
 
