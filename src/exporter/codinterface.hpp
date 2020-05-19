@@ -32,6 +32,7 @@ namespace codinterface
 	{
 		bool quit = false;
 		bool isRecording = false;
+		bool isExporting = false;
 	};
 
 	struct export_interface
@@ -72,6 +73,8 @@ namespace codinterface
 			{
 				auto params = (sharedData*)lpParameter;
 				auto exportInterface = &params->exportInterface;
+				auto input = params->exportInterface.input;
+				auto output = &params->exportInterface.output;
 				auto game = &params->game;
 
 				while (true)
@@ -80,36 +83,47 @@ namespace codinterface
 					{
 						case command::QUIT:
 							exportInterface->cmdMutex.lock();
-							exportInterface->output.quit = true;
+							output->quit = true;
 							exportInterface->cmd = command::NONE;
 							exportInterface->cmdMutex.unlock();
 							return 0;
 
 						case command::START_RECORDING:
 							exportInterface->cmdMutex.lock();
-							if (!exportInterface->output.isRecording)
+
+							if (!output->isRecording)
 							{
 								printf("START RECORDING\n");
-								exportInterface->output.isRecording = true;
+								output->isRecording = true;
 							}
+
 							exportInterface->cmd = command::NONE;
 							exportInterface->cmdMutex.unlock();
 							break;
 
 						case command::STOP_RECORDING:
 							exportInterface->cmdMutex.lock();
-							if (exportInterface->output.isRecording)
+
+							if (output->isRecording)
 							{
+								output->isExporting = true;
 								printf("STOP RECORDING\n");
-								exportInterface->output.isRecording = false;
+								output->isExporting = false;
+								output->isRecording = false;
 							}
+
 							exportInterface->cmd = command::NONE;
 							exportInterface->cmdMutex.unlock();
+
 							break;
 
 						case command::EXPORT_MAP:
 							exportInterface->cmdMutex.lock();
+
+							output->isExporting = true;
 							game->export_map(true, true);
+							output->isExporting = false;
+
 							exportInterface->cmd = command::NONE;
 							exportInterface->cmdMutex.unlock();
 							break;
@@ -145,6 +159,22 @@ namespace codinterface
 				return this->shared.game.isMapLoaded();
 			}
 
+			bool isDemoPlaying()
+			{
+				// TODO: check if demo is playing
+				return true;
+			}
+
+			void demoTogglePlayback()
+			{
+				// TODO: toggle demo playback
+			}
+
+			void demoSetTimescale(float timescale)
+			{
+				// TODO: set timescale
+			}
+
 			void setCommand(command cmd)
 			{
 				this->shared.exportInterface.cmdMutex.lock();
@@ -155,6 +185,11 @@ namespace codinterface
 			void setInput(input_interface input)
 			{
 				this->shared.exportInterface.input = input;
+			}
+
+			input_interface getInput()
+			{
+				return this->shared.exportInterface.input;
 			}
 
 			output_interface getOutput()
