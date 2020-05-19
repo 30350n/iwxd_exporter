@@ -60,6 +60,13 @@ namespace gui
 		globalPropStyle->border = 2;
 		globalPropStyle->rounding = 5;
 
+		nk_style_toggle* globalToggleStyle = &wnd.gdip.nk_ctx.style.checkbox;
+		globalToggleStyle->border = 0;
+		globalToggleStyle->normal = nk_style_item_color(gray15);
+		globalToggleStyle->hover = nk_style_item_color(gray40);
+		globalToggleStyle->cursor_hover = nk_style_item_color(gray60);
+		globalToggleStyle->cursor_normal = nk_style_item_color(gray80);
+
 		nk_style_window* globalWindowStyle = &wnd.gdip.nk_ctx.style.window;
 		globalWindowStyle->border = 0;
 		globalWindowStyle->padding = nk_vec2(0, 0);
@@ -107,13 +114,7 @@ namespace gui
 		fps demoFps = fps::FPS50;
 		timescale demoTimescale = timescale::X1;
 
-		int mergeMapSurfaces = 0;
-		int combineMapSurfaces = 0;
-		int mergeMapXModels = 0;
-
-		int mergeDemoXModels = 0;
-		int autoExportMap = 0;
-		int demoTimeStep = 20;
+		codinterface::input_interface input;
 
 		while (wnd.handleInput())
 		{
@@ -234,25 +235,27 @@ namespace gui
 					nk_gdip_set_font(wnd.gdip, consolas12);
 
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
-					nk_checkbox_label(ctx, "Auto Export Map", &autoExportMap);
+					nk_checkbox_label(ctx, "Auto Export Map", &input.demoAutoExportMap);
 					ypos += yinc;
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
-					nk_checkbox_label(ctx, "Merge XModels", &mergeDemoXModels);
+					nk_checkbox_label(ctx, "Merge XModels", &input.demoMergeXModels);
 					ypos += yinc;
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos + 2.5f, xSize, ysize - 5));
-					nk_property_int(ctx, "Time Step (ms)", 1, &demoTimeStep, 1000, 10, 1);
+					nk_property_int(ctx, "Time Step (ms)", 1, &input.demoTimeStep, 1000, 1, 1);
 					ypos += yinc + 20 + 40;
 
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
-					nk_checkbox_label(ctx, "Combine Surfaces", &combineMapSurfaces);
+					nk_checkbox_label(ctx, "Combine Surfaces", &input.mapCombineSurfaces);
 					ypos += yinc;
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
-					nk_checkbox_label(ctx, "Merge Surfaces", &mergeMapSurfaces);
+					nk_checkbox_label(ctx, "Merge Surfaces", &input.mapMergeSurfaces);
 					ypos += yinc;
 					nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
-					nk_checkbox_label(ctx, "Merge XModels", &mergeMapXModels);
+					nk_checkbox_label(ctx, "Merge XModels", &input.mapMergeXModels);
 
 					nk_gdip_set_font(wnd.gdip, modernSans16);
+
+					exporter.setInput(input);
 				}
 				else if (topTab == tab::ABOUT)
 				{
@@ -290,3 +293,11 @@ namespace gui
 		nk_gdipfont_del(modernSans16);
 	}
 };
+
+int nk_checkbox_label(struct nk_context* ctx, const char* label, bool* active)
+{
+	int value = *active;
+	auto result = nk_checkbox_label(ctx, label, &value);
+	*active = value;
+	return result;
+}

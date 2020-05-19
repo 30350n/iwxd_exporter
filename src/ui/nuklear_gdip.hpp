@@ -755,6 +755,7 @@ NK_API void nk_gdip_shutdown(gdip_context& gdip)
 	delete gdip.pen;
 	delete gdip.brush;
 	delete gdip.format;
+
 	Gdiplus::GdiplusShutdown(gdip.token);
 
 	nk_free(&gdip.nk_ctx);

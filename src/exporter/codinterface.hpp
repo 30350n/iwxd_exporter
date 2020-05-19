@@ -20,20 +20,26 @@ namespace codinterface
 
 	struct input_interface
 	{
-		command cmd;
+		bool demoAutoExportMap = true;
+		bool demoMergeXModels = true;
+		int demoTimeStep = 20;
+		bool mapCombineSurfaces = true;
+		bool mapMergeSurfaces = true;
+		bool mapMergeXModels = true;
 	};
 
 	struct output_interface
 	{
-		bool quit;
-		bool isRecording;
+		bool quit = false;
+		bool isRecording = false;
 	};
 
 	struct export_interface
 	{
-		std::mutex inputMutex;
-		input_interface input;
+		std::mutex cmdMutex;
+		command cmd = command::NONE;
 
+		input_interface input;
 		output_interface output;
 	};
 
@@ -62,13 +68,6 @@ namespace codinterface
 			sharedData shared;
 			HANDLE hThread;
 
-			static void clearCommand(export_interface* exportInterface)
-			{
-				exportInterface->inputMutex.lock();
-				exportInterface->input.cmd = command::NONE;
-				exportInterface->inputMutex.unlock();
-			}
-
 			static DWORD WINAPI thread(LPVOID lpParameter)
 			{
 				auto params = (sharedData*)lpParameter;
@@ -77,34 +76,42 @@ namespace codinterface
 
 				while (true)
 				{
-					switch (exportInterface->input.cmd)
+					switch (exportInterface->cmd)
 					{
 						case command::QUIT:
-							clearCommand(exportInterface);
+							exportInterface->cmdMutex.lock();
 							exportInterface->output.quit = true;
+							exportInterface->cmd = command::NONE;
+							exportInterface->cmdMutex.unlock();
 							return 0;
 
 						case command::START_RECORDING:
+							exportInterface->cmdMutex.lock();
 							if (!exportInterface->output.isRecording)
 							{
 								printf("START RECORDING\n");
 								exportInterface->output.isRecording = true;
 							}
-							clearCommand(exportInterface);
+							exportInterface->cmd = command::NONE;
+							exportInterface->cmdMutex.unlock();
 							break;
 
 						case command::STOP_RECORDING:
+							exportInterface->cmdMutex.lock();
 							if (exportInterface->output.isRecording)
 							{
 								printf("STOP RECORDING\n");
 								exportInterface->output.isRecording = false;
 							}
-							clearCommand(exportInterface);
+							exportInterface->cmd = command::NONE;
+							exportInterface->cmdMutex.unlock();
 							break;
 
 						case command::EXPORT_MAP:
+							exportInterface->cmdMutex.lock();
 							game->export_map(true, true);
-							clearCommand(exportInterface);
+							exportInterface->cmd = command::NONE;
+							exportInterface->cmdMutex.unlock();
 							break;
 					}
 				}
@@ -128,13 +135,6 @@ namespace codinterface
 				CloseHandle(this->hThread);
 			}
 
-			void setCommand(command cmd)
-			{
-				this->shared.exportInterface.inputMutex.lock();
-				this->shared.exportInterface.input.cmd = cmd;
-				this->shared.exportInterface.inputMutex.unlock();
-			}
-
 			bool isDemoLoaded()
 			{
 				return this->shared.game.isDemoLoaded();
@@ -143,6 +143,18 @@ namespace codinterface
 			bool isMapLoaded()
 			{
 				return this->shared.game.isMapLoaded();
+			}
+
+			void setCommand(command cmd)
+			{
+				this->shared.exportInterface.cmdMutex.lock();
+				this->shared.exportInterface.cmd = cmd;
+				this->shared.exportInterface.cmdMutex.unlock();
+			}
+
+			void setInput(input_interface input)
+			{
+				this->shared.exportInterface.input = input;
 			}
 
 			output_interface getOutput()

@@ -66,6 +66,12 @@ namespace window
 					NULL, NULL, this->wc.hInstance, &this->gdip);
 			}
 
+			~window()
+			{
+				nk_gdip_shutdown(this->gdip);
+				UnregisterClassW(this->wc.lpszClassName, this->wc.hInstance);
+			}
+
 			void setIcon(nk_image_t image)
 			{
 				HICON icon;
@@ -111,12 +117,6 @@ namespace window
 				nk_input_end(&this->gdip.nk_ctx);
 
 				return !quit;
-			}
-
-			~window()
-			{
-				nk_gdip_shutdown(this->gdip);
-				UnregisterClassW(this->wc.lpszClassName, this->wc.hInstance);
 			}
 	};
 }

@@ -76,7 +76,7 @@ BOOL WINAPI DllMain(HMODULE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
 	if (fdwReason == DLL_PROCESS_ATTACH)
 	{
 		dll_hModule = hinstDLL;
-		CreateThread(NULL, NULL, (LPTHREAD_START_ROUTINE)mainloop, NULL, NULL, NULL);
+		CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)mainloop, NULL, 0, NULL);
 	}
 
 	return TRUE;
