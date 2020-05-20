@@ -91,10 +91,30 @@ namespace coddemo
 	extern util::table stringTable;
 
 	template<typename COD>
+	std::string getDemoName()
+	{
+		return util::sanitized(COD::demoName);
+	}
+
+	template<typename COD>
 	bool isDemoLoaded()
 	{
-		std::string demoName = codshared::getDemoName<COD>();
+		std::string demoName = getDemoName<COD>();
 		return demoName != "";
+	}
+
+	template<typename COD>
+	void setTimescale(float timescale)
+	{
+		auto timescaleDvar = COD::Dvar_FindVar("timescale");
+		timescaleDvar->current.value = timescale;
+	}
+
+	template<typename COD>
+	void rewindDemo()
+	{
+		std::string command = "demo \"" + std::string(COD::demoName) + "\"";
+		COD::Cbuf_AddText(command);
 	}
 
 	template<typename COD>
@@ -104,7 +124,7 @@ namespace coddemo
 		materialNameTable.clear();
 		stringTable.clear();
 
-		std::string demoName = codshared::getDemoName<COD>();
+		std::string demoName = getDemoName<COD>();
 		uint64_t timeStamp = std::time(nullptr);
 		std::ostringstream filename;
 		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::EXTENSION_DEMO;

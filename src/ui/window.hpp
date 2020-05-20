@@ -11,8 +11,6 @@ namespace window
 			HWND wnd;
 			WNDCLASSW wc;
 
-			bool refresh = true;
-
 			static LRESULT CALLBACK WindowProc(HWND wnd, UINT msg, WPARAM wparam, LPARAM lparam)
 			{
 				static gdip_context* gdip;
@@ -85,24 +83,6 @@ namespace window
 				bool quit = false;
 				nk_input_begin(&this->gdip.nk_ctx);
 				MSG msg;
-				if (!this->refresh)
-				{
-					if (GetMessageW(&msg, NULL, 0, 0) <= 0)
-					{
-						quit = true;
-					}
-					else
-					{
-						TranslateMessage(&msg);
-						DispatchMessageW(&msg);
-					}
-					this->refresh = true;
-				}
-				else
-				{
-					this->refresh = false;
-				}
-
 				while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
 				{
 					if (msg.message == WM_QUIT)
@@ -112,7 +92,6 @@ namespace window
 
 					TranslateMessage(&msg);
 					DispatchMessageW(&msg);
-					this->refresh = true;
 				}
 				nk_input_end(&this->gdip.nk_ctx);
 

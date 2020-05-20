@@ -13,9 +13,13 @@ uintptr_t IW3::DB_FindXAssetHeader_Address;
 uintptr_t IW3::CL_RunOncePerClientFrame_Address;
 uintptr_t IW3::CG_CalcFov_Address;
 uintptr_t IW3::SL_ConvertToString_Address;
+uintptr_t IW3::Cbuf_AddText_Address;
 
 uintptr_t IW3::DemoPause_Address;
 uint8_t originalDemoPauseBytes[6];
+
+uintptr_t IW3::CG_DrawConnectionInterrupted_Address;
+uint8_t originalDrawConnectionInterruptedBytes[3];
 
 uint16_t* IW3::clientDObjMap;
 IW3::DObj* IW3::dobjBuf;
@@ -40,7 +44,9 @@ bool IW3::init(HMODULE game_hModule)
 		{ &DB_FindXAssetHeader_Address, { 0x489570, "55 8B EC 83 E4 F8 51 53 56 33 DB", 0, false, true } },
 		{ &CL_RunOncePerClientFrame_Address, { 0x46C8D0, "56 B9 ?? ?? ?? ?? 8B F0", 0, false, true } },
 		{ &CG_CalcFov_Address, { 0x450510, "55 8B EC 83 E4 F8 83 EC 08 D9 45 08 DC 0D", 0, false, true } },
+		{ &Cbuf_AddText_Address, { 0x4F8D90, "55 56 57 68 ?? ?? ?? ?? 8B F0", 0, false, true } },
 		{ &DemoPause_Address, { 0x46C94B, "01 35 ?? ?? ?? ?? 8B C1", 0, false, true } },
+		{ &CG_DrawConnectionInterrupted_Address, { 0x42F930, "83 EC 28 80 3D", 0, false, true } },
 
 		{ (uintptr_t*)&SL_ConvertToString_Address, { 0x47DAFC, "8B 15 ?? ?? ?? ?? 8D 0C 40 84 5C 8A 02", 2, true, true } },
 		{ (uintptr_t*)&dobjBuf, { 0x4024D3, "81 C7 ?? ?? ?? ?? 75 05", 2, true, true } },
@@ -78,7 +84,15 @@ bool IW3::init(HMODULE game_hModule)
 
 	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15A + 2;
 
+	// memory patches
 	memcpy_s(originalDemoPauseBytes, sizeof(originalDemoPauseBytes), (void*)DemoPause_Address, 6);
+	
+	DWORD oldProtect, dummy;
+	memcpy_s(originalDrawConnectionInterruptedBytes, sizeof(originalDrawConnectionInterruptedBytes), (void*)CG_DrawConnectionInterrupted_Address, 3);
+	VirtualProtect((void*)CG_DrawConnectionInterrupted_Address, 3, PAGE_EXECUTE_READWRITE, &oldProtect);
+	*(uint8_t*)(CG_DrawConnectionInterrupted_Address) = memory::RETURN_OPCODE;
+	memset((void*)(CG_DrawConnectionInterrupted_Address + 1), memory::NOP_OPCODE, 2);
+	VirtualProtect((void*)CG_DrawConnectionInterrupted_Address, 3, oldProtect, &dummy);
 
 	// detour functions
 
@@ -100,6 +114,13 @@ bool IW3::init(HMODULE game_hModule)
 
 void IW3::cleanup()
 {
+	resumeDemo();
+
+	DWORD oldProtect, dummy;
+	VirtualProtect((void*)CG_DrawConnectionInterrupted_Address, 3, PAGE_EXECUTE_READWRITE, &oldProtect);
+	memcpy_s((void*)CG_DrawConnectionInterrupted_Address, 3, originalDrawConnectionInterruptedBytes, sizeof(originalDrawConnectionInterruptedBytes));
+	VirtualProtect((void*)CG_DrawConnectionInterrupted_Address, 3, oldProtect, &dummy);
+
 	memory::restoreFunction((void*)CL_RunOncePerClientFrame_Address, 6, CL_RunOncePerClientFrame_detour);
 	memory::restoreFunction((void*)CG_CalcFov_Address, 6, CG_CalcFov_detour);
 }
@@ -270,6 +291,19 @@ void* IW3::DB_FindXAssetHeader(XAssetType type, std::string name)
 	DB_FindXAssetHeader_t DB_FindXAssetHeader_Internal = (DB_FindXAssetHeader_t)DB_FindXAssetHeader_Address;
 
 	return DB_FindXAssetHeader_Internal(type, name.c_str());
+}
+
+void IW3::Cbuf_AddText(std::string command)
+{
+	command += "\n";
+	auto string = command.c_str();
+
+	__asm
+	{
+		mov eax, string
+		mov ecx, 0
+		call Cbuf_AddText_Address
+	}
 }
 
 const std::map<IW3::SemanticName, codshared::TextureType> IW3::semanticToTextureType =

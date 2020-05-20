@@ -15,6 +15,7 @@ namespace gui
 	};
 
 	nk_color gray15 = nk_rgb(15, 15, 15);
+	nk_color gray20 = nk_rgb(20, 20, 20);
 	nk_color gray26 = nk_rgb(26, 26, 26);
 	nk_color gray40 = nk_rgb(40, 40, 40);
 	nk_color gray50 = nk_rgb(50, 50, 50);
@@ -124,6 +125,7 @@ namespace gui
 			nk_gdip_render(wnd.gdip, NK_ANTI_ALIASING_ON, nk_black);
 		}
 
+		exporter.demoSetTimescale(1.0f);
 		exporter.setCommand(codinterface::command::QUIT);
 		while (!exporter.getOutput().quit) {}
 
@@ -153,7 +155,7 @@ namespace gui
 			nk_layout_space_push(ctx, nk_rect(15, 50, 80, 80));
 			if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
 			{
-				// TODO: rewind
+				exporter.demoRewind();
 			}
 
 			nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
@@ -188,7 +190,7 @@ namespace gui
 			nk_gdip_set_font(gdip, modernSans16);
 
 			nk_layout_space_push(ctx, nk_rect(205, 80, 80, 50));
-			if (nk_button_image_styled(ctx, &bigButtonStyle, exporter.isDemoPlaying() ? pauseButton : playButton))
+			if (nk_button_image_styled(ctx, &bigButtonStyle, exporter.demoIsPlaying ? pauseButton : playButton))
 			{
 				exporter.demoTogglePlayback();
 			}
@@ -274,7 +276,7 @@ namespace gui
 	void initImages(gdip_context& gdip)
 	{
 		iwxd_icon = nk_gdip_load_image_from_memory(gdip, rcs::img::b_logo_png, rcs::img::b_logo_png_size);
-		about = nk_gdip_load_image_from_memory(gdip, rcs::img::about_png, rcs::img::about_png_size);
+		about = nk_gdip_load_image_from_memory(gdip, rcs::img::about_beta_png, rcs::img::about_beta_png_size);
 		rewindButton = nk_gdip_load_image_from_memory(gdip, rcs::img::rewindButton_png, rcs::img::rewindButton_png_size);
 		recordButton = nk_gdip_load_image_from_memory(gdip, rcs::img::recordButton_png, rcs::img::recordButton_png_size);
 		stopButton = nk_gdip_load_image_from_memory(gdip, rcs::img::stopButton_png, rcs::img::stopButton_png_size);
@@ -319,7 +321,7 @@ namespace gui
 		nk_style_toggle* globalToggleStyle = &gdip.nk_ctx.style.checkbox;
 		globalToggleStyle->border = 0;
 		globalToggleStyle->normal = nk_style_item_color(gray15);
-		globalToggleStyle->hover = nk_style_item_color(gray40);
+		globalToggleStyle->hover = nk_style_item_color(gray20);
 		globalToggleStyle->cursor_hover = nk_style_item_color(gray60);
 		globalToggleStyle->cursor_normal = nk_style_item_color(gray80);
 

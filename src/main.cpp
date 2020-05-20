@@ -8,6 +8,10 @@ codinterface::gamedef iw3 =
 	coddemo::isDemoLoaded<IW3>,
 	coddemo::record_start<IW3>,
 	coddemo::record_stop<IW3>,
+	IW3::pauseDemo,
+	IW3::resumeDemo,
+	coddemo::rewindDemo<IW3>,
+	coddemo::setTimescale<IW3>,
 	codmap::isMapLoaded<IW3>,
 	codmap::exportMap<IW3>,
 };

@@ -173,5 +173,8 @@
     <ClInclude Include="src\exporter\codinterface.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\resources\img\about_beta_png.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -316,12 +316,6 @@ namespace codshared
 	}
 
 	template<typename COD>
-	std::string getDemoName()
-	{
-		return util::sanitized(COD::demoName);
-	}
-
-	template<typename COD>
 	std::string getMapName()
 	{
 		return COD::Dvar_FindVar("mapname")->current.string;

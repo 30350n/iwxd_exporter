@@ -46,15 +46,21 @@ namespace codinterface
 
 	struct gamedef
 	{
-		std::function<bool(HMODULE)> init;
+		std::function<bool(HMODULE game_hModule)> init;
 		std::function<void()> cleanup;
 
 		std::function<bool()> isDemoLoaded;
 		std::function<void()> record_start;
 		std::function<void(bool merge)> record_stop;
 
+		std::function<void()> pauseDemo;
+		std::function<void()> resumeDemo;
+		std::function<void()> rewindDemo;
+
+		std::function<void(float timescale)> setTimescale;
+
 		std::function<bool()> isMapLoaded;
-		std::function<void(bool overwrite, bool merge)> export_map;
+		std::function<void(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels)> export_map;
 	};
 
 	class exporter
@@ -93,7 +99,8 @@ namespace codinterface
 
 							if (!output->isRecording)
 							{
-								printf("START RECORDING\n");
+								coddemo::frameTime = input.demoTimeStep;
+								game->record_start(),
 								output->isRecording = true;
 							}
 
@@ -107,9 +114,16 @@ namespace codinterface
 							if (output->isRecording)
 							{
 								output->isExporting = true;
-								printf("STOP RECORDING\n");
-								output->isExporting = false;
+
+								game->record_stop(input.demoMergeXModels);
 								output->isRecording = false;
+
+								if (input.demoAutoExportMap)
+								{
+									game->export_map(false, input.mapCombineSurfaces, input.mapMergeSurfaces, input.mapMergeXModels);
+								}
+
+								output->isExporting = false;
 							}
 
 							exportInterface->cmd = command::NONE;
@@ -121,7 +135,7 @@ namespace codinterface
 							exportInterface->cmdMutex.lock();
 
 							output->isExporting = true;
-							game->export_map(true, true);
+							game->export_map(true, input.mapCombineSurfaces, input.mapMergeSurfaces, input.mapMergeXModels);
 							output->isExporting = false;
 
 							exportInterface->cmd = command::NONE;
@@ -134,6 +148,7 @@ namespace codinterface
 			}
 
 		public:
+			bool demoIsPlaying = true;
 			exporter(gamedef game)
 			{
 				this->shared.game = game;
@@ -159,20 +174,28 @@ namespace codinterface
 				return this->shared.game.isMapLoaded();
 			}
 
-			bool isDemoPlaying()
-			{
-				// TODO: check if demo is playing
-				return true;
-			}
-
 			void demoTogglePlayback()
 			{
-				// TODO: toggle demo playback
+				if (this->demoIsPlaying)
+				{
+					this->shared.game.pauseDemo();
+				}
+				else
+				{
+					this->shared.game.resumeDemo();
+				}
+
+				this->demoIsPlaying = !this->demoIsPlaying;
 			}
 
 			void demoSetTimescale(float timescale)
 			{
-				// TODO: set timescale
+				this->shared.game.setTimescale(timescale);
+			}
+
+			void demoRewind()
+			{
+				this->shared.game.rewindDemo();
 			}
 
 			void setCommand(command cmd)

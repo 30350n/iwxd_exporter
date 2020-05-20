@@ -175,7 +175,7 @@ namespace codmap
 	}
 
 	template<typename COD>
-	void exportMap(bool overwrite, bool merge)
+	void exportMap(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels)
 	{
 		std::string mapName = codshared::getMapName<COD>();
 		std::string outputFileName = mapName + "." + COD::EXTENSION_MAP;
@@ -203,17 +203,25 @@ namespace codmap
 
 		World world = getWorld<COD>(mapName);
 
-		if (merge)
+		if (mergeSurfaces)
 		{
-			merge::merge(world.surfaces, world.materials, true);
+			merge::splitSurfaces(world.surfaces, world.materials, false);
+			merge::generateAABBs(world.surfaces);
+			merge::mergeSurfaces(world.surfaces, false);
+			merge::sortMaterials(world.surfaces, world.materials);
+		}
 
-			util::progress_bar progress = util::progress_bar(world.models.size(), "Merging Models");
+		if (combineSurfaces)
+		{
+			merge::combineSurfaces(world.surfaces, false);
+		}
+
+		if (mergeXModels)
+		{
 			for (auto& model : world.models)
 			{
 				merge::merge(model.xmodel.surfaces, world.materials, false);
-				progress++;
 			}
-			progress.end();
 		}
 
 		std::ofstream outputFile(outputFilePath, std::ios::binary);

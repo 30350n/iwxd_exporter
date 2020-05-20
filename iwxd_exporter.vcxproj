@@ -50,6 +50,7 @@
     <ClInclude Include="src\exporter\codshared.hpp" />
     <ClInclude Include="src\games\shared.hpp" />
     <ClInclude Include="src\games\t6_old.hpp" />
+    <ClInclude Include="src\resources\img\about_beta_png.hpp" />
     <ClInclude Include="src\ui\window.hpp" />
     <ClInclude Include="src\ui\gui.hpp" />
     <ClInclude Include="src\ui\nuklear_gdip.hpp" />

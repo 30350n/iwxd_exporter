@@ -43,7 +43,9 @@ struct IW3
 	static uintptr_t CL_RunOncePerClientFrame_Address;
 	static uintptr_t CG_CalcFov_Address;
 	static uintptr_t SL_ConvertToString_Address;
+	static uintptr_t Cbuf_AddText_Address;
 	static uintptr_t DemoPause_Address;
+	static uintptr_t CG_DrawConnectionInterrupted_Address;
 
 	static uint16_t* clientDObjMap;
 	static DObj* dobjBuf;
@@ -81,6 +83,7 @@ struct IW3
 	static DObjAnimMat* CG_DObjGetWorldBoneMatrix_Internal(centity* entity, DObj* dobj, uint32_t boneIndex);
 	static Matrix4x4 CG_DObjGetWorldBoneMatrix(centity* entity, DObj* dobj, uint32_t boneIndex);
 	static void* DB_FindXAssetHeader(XAssetType type, std::string name);
+	static void Cbuf_AddText(std::string command);
 
 	// game structs
 	

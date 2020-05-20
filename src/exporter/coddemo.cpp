@@ -9,7 +9,7 @@ namespace coddemo
 	bool isRecording = false;
 	bool isWritingFrame = false;
 
-	uint32_t frameTime = 20;
+	uint32_t frameTime;
 	size_t currentFrame;
 	std::array<Frame, 16> frameBuffer;
 
