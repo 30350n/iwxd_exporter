@@ -21,13 +21,9 @@
   <ItemGroup>
     <ClCompile Include="deps\zip\src\zip.c" />
     <ClCompile Include="src\exporter\coddemo.cpp" />
-    <ClCompile Include="src\games\h1_old.cpp" />
     <ClCompile Include="src\games\iw3.cpp" />
-    <ClCompile Include="src\games\iw4_old.cpp" />
-    <ClCompile Include="src\games\iw5_old.cpp" />
     <ClCompile Include="src\exporter\codshared.cpp" />
     <ClCompile Include="src\games\shared.cpp" />
-    <ClCompile Include="src\games\t6_old.cpp" />
     <ClCompile Include="src\exporter\image.cpp" />
     <ClCompile Include="src\ui\gui.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -42,14 +38,10 @@
     <ClInclude Include="src\exporter\coddemo.hpp" />
     <ClInclude Include="src\exporter\codmap.hpp" />
     <ClInclude Include="src\exporter\codinterface.hpp" />
-    <ClInclude Include="src\games\h1_old.hpp" />
     <ClInclude Include="src\games\iw3.hpp" />
     <ClCompile Include="src\exporter\codmap.cpp" />
-    <ClInclude Include="src\games\iw4_old.hpp" />
-    <ClInclude Include="src\games\iw5_old.hpp" />
     <ClInclude Include="src\exporter\codshared.hpp" />
     <ClInclude Include="src\games\shared.hpp" />
-    <ClInclude Include="src\games\t6_old.hpp" />
     <ClInclude Include="src\resources\img\about_beta_png.hpp" />
     <ClInclude Include="src\ui\window.hpp" />
     <ClInclude Include="src\ui\gui.hpp" />
