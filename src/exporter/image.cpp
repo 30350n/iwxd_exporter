@@ -37,7 +37,9 @@ namespace image
 	{
 		if (img->GetImageCount() != 6)
 		{
+#ifdef _DEBUG
 			printf("Failed to patch cubemap: imageCount %d != 6\n", img->GetImageCount());
+#endif
 			return;
 		}
 
@@ -110,11 +112,6 @@ namespace image
 		iwiFile.read(magic, 3);
 		uint8_t version = util::read<uint8_t>(iwiFile);
 
-		if (version != 6)
-		{
-			printf("iwi version: %d\n", version);
-		}
-
 		uint8_t format = util::read<uint8_t>(iwiFile);
 		uint8_t flags = util::read<uint8_t>(iwiFile);
 		uint16_t width = util::read<uint16_t>(iwiFile);
@@ -124,7 +121,9 @@ namespace image
 		auto it = iwiFormat_to_ddsFormat.find(format);
 		if (it == iwiFormat_to_ddsFormat.end())
 		{
+#ifdef _DEBUG
 			printf("Unknown iwi format: 0x%02X\n", format);
+#endif
 			iwiFile.close();
 			return nullptr;
 		}

@@ -33,6 +33,10 @@ namespace codinterface
 		bool quit = false;
 		bool isRecording = false;
 		bool isExporting = false;
+		bool skippedMapExport = false;
+
+		codmap::map_progress mapProgress;
+		coddemo::demo_progress demoProgress;
 	};
 
 	struct export_interface
@@ -51,7 +55,7 @@ namespace codinterface
 
 		std::function<bool()> isDemoLoaded;
 		std::function<void()> record_start;
-		std::function<void(bool merge)> record_stop;
+		std::function<void(bool merge, coddemo::demo_progress& progress)> record_stop;
 
 		std::function<void()> pauseDemo;
 		std::function<void()> resumeDemo;
@@ -60,7 +64,7 @@ namespace codinterface
 		std::function<void(float timescale)> setTimescale;
 
 		std::function<bool()> isMapLoaded;
-		std::function<void(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels)> export_map;
+		std::function<bool(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels, codmap::map_progress& progress)> export_map;
 	};
 
 	class exporter
@@ -74,17 +78,23 @@ namespace codinterface
 		private:
 			sharedData shared;
 			HANDLE hThread;
+			bool resumeRecording = false;
 
+		public:
+			bool demoIsPlaying = true;
+
+		private:
 			static DWORD WINAPI thread(LPVOID lpParameter)
 			{
 				auto params = (sharedData*)lpParameter;
 				auto exportInterface = &params->exportInterface;
-				auto input = params->exportInterface.input;
 				auto output = &params->exportInterface.output;
 				auto game = &params->game;
 
 				while (true)
 				{
+					auto input = params->exportInterface.input;
+
 					switch (exportInterface->cmd)
 					{
 						case command::QUIT:
@@ -113,17 +123,26 @@ namespace codinterface
 
 							if (output->isRecording)
 							{
+								exportInterface->output.mapProgress.reset();
 								output->isExporting = true;
-
-								game->record_stop(input.demoMergeXModels);
-								output->isRecording = false;
+								
+								game->record_stop(input.demoMergeXModels, exportInterface->output.demoProgress);
 
 								if (input.demoAutoExportMap)
 								{
-									game->export_map(false, input.mapCombineSurfaces, input.mapMergeSurfaces, input.mapMergeXModels);
+									exportInterface->output.skippedMapExport = false;
+									if (!game->export_map(false,
+										input.mapCombineSurfaces,
+										input.mapMergeSurfaces,
+										input.mapMergeXModels,
+										exportInterface->output.mapProgress))
+									{
+										exportInterface->output.skippedMapExport = true;
+									}
 								}
 
 								output->isExporting = false;
+								output->isRecording = false;
 							}
 
 							exportInterface->cmd = command::NONE;
@@ -135,7 +154,13 @@ namespace codinterface
 							exportInterface->cmdMutex.lock();
 
 							output->isExporting = true;
-							game->export_map(true, input.mapCombineSurfaces, input.mapMergeSurfaces, input.mapMergeXModels);
+
+							game->export_map(true,
+								input.mapCombineSurfaces,
+								input.mapMergeSurfaces,
+								input.mapMergeXModels,
+								exportInterface->output.mapProgress);
+
 							output->isExporting = false;
 
 							exportInterface->cmd = command::NONE;
@@ -148,7 +173,6 @@ namespace codinterface
 			}
 
 		public:
-			bool demoIsPlaying = true;
 			exporter(gamedef game)
 			{
 				this->shared.game = game;
@@ -179,10 +203,22 @@ namespace codinterface
 				if (this->demoIsPlaying)
 				{
 					this->shared.game.pauseDemo();
+					
+					if (coddemo::isRecording)
+					{
+						coddemo::isRecording = false;
+						this->resumeRecording = true;
+					}
 				}
 				else
 				{
 					this->shared.game.resumeDemo();
+
+					if (this->resumeRecording)
+					{
+						coddemo::isRecording = true;
+						this->resumeRecording = false;
+					}
 				}
 
 				this->demoIsPlaying = !this->demoIsPlaying;
@@ -203,6 +239,11 @@ namespace codinterface
 				this->shared.exportInterface.cmdMutex.lock();
 				this->shared.exportInterface.cmd = cmd;
 				this->shared.exportInterface.cmdMutex.unlock();
+
+				if (cmd == command::STOP_RECORDING)
+				{
+					this->resumeRecording = false;
+				}
 			}
 
 			void setInput(input_interface input)
@@ -218,6 +259,74 @@ namespace codinterface
 			output_interface getOutput()
 			{
 				return this->shared.exportInterface.output;
+			}
+
+			void getDemoExportProgress(size_t& currentProgress, size_t& totalProgress, size_t& currentStep, size_t& totalSteps, std::string& currentStepLabel)
+			{
+				auto input = this->shared.exportInterface.input;
+				auto demoProgress = this->shared.exportInterface.output.demoProgress;
+				
+				std::vector<codshared::progress> progressVector = { demoProgress.read };
+				std::vector<std::string> labels = { "Reading XAssets" };
+				if (input.demoMergeXModels)
+				{
+					progressVector.push_back(demoProgress.mergeXModels);
+					labels.push_back("Merging XModels");
+				}
+				progressVector.insert(progressVector.end(), { demoProgress.write, demoProgress.exportImages });
+				labels.insert(labels.end(), { "Writing Footer", "Exporting Images" });
+
+				totalSteps = progressVector.size() + 1;
+				currentStep = totalSteps;
+				for (size_t i = 0; i < progressVector.size(); i++)
+				{
+					if (!progressVector[i].done)
+					{
+						currentStep = i + 1;
+						currentStepLabel = labels[i];
+						progressVector[i].get(currentProgress, totalProgress);
+						break;
+					}
+				}
+			}
+
+			void getMapExportProgress(size_t& currentProgress, size_t& totalProgress, size_t& currentStep, size_t& totalSteps, std::string& currentStepLabel)
+			{
+				auto input = this->shared.exportInterface.input;
+				auto mapProgress = this->shared.exportInterface.output.mapProgress;
+
+				std::vector<codshared::progress> progressVector = { mapProgress.read };
+				std::vector<std::string> labels = { "Reading GfxWorld" };
+				if (input.mapMergeSurfaces)
+				{
+					progressVector.push_back(mapProgress.mergeSurfaces);
+					labels.push_back("Merging Surfaces");
+				}
+				if (input.mapCombineSurfaces)
+				{
+					progressVector.push_back(mapProgress.combineSurfaces);
+					labels.push_back("Combining Surfaces");
+				}
+				if (input.mapMergeXModels)
+				{
+					progressVector.push_back(mapProgress.mergeXModels);
+					labels.push_back("Merging XModels");
+				}
+				progressVector.insert(progressVector.end(), { mapProgress.write, mapProgress.exportImages });
+				labels.insert(labels.end(), { "Writing Map", "Exporting Images" });
+
+				totalSteps = progressVector.size() + 1;
+				currentStep = totalSteps;
+				for (size_t i = 0; i < progressVector.size(); i++)
+				{
+					if (!progressVector[i].done)
+					{
+						currentStep = i + 1;
+						currentStepLabel = labels[i];
+						progressVector[i].get(currentProgress, totalProgress);
+						break;
+					}
+				}
 			}
 	};
 };

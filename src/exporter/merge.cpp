@@ -253,21 +253,17 @@ namespace merge
 
 		if (surface1.materialCount + surface2.materialCount > MAX_LAYERS)
 		{
+#ifdef _DEBUG
 			printf("Warning: Can't merge surfaces (%i > MAXLAYERS)", surface1.materialCount + surface2.materialCount);
+#endif
 			return false;
 		}
 
 		return true;
 	}
 
-	void splitSurfaces(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials, bool showProgress)
+	void splitSurfaces(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials, codshared::progress& progress)
 	{
-		util::progress_bar progress = util::progress_bar(surfaces.size(), "Splitting Surfaces");
-		if (!showProgress)
-		{
-			progress.hide();
-		}
-
 		std::vector<codshared::Surface> newSurfaces;
 		for (size_t i = 0; i < surfaces.size(); i++)
 		{
@@ -304,8 +300,6 @@ namespace merge
 		{
 			surfaces.push_back(surface);
 		}
-
-		progress.end();
 	}
 
 	void generateAABBs(std::vector<codshared::Surface>& surfaces)
@@ -316,14 +310,8 @@ namespace merge
 		}
 	}
 
-	void mergeSurfaces(std::vector<codshared::Surface>& surfaces, bool showProgress)
+	void mergeSurfaces(std::vector<codshared::Surface>& surfaces, codshared::progress& progress)
 	{
-		util::progress_bar progress = util::progress_bar(surfaces.size(), "Merging Surfaces");
-		if (!showProgress)
-		{
-			progress.hide();
-		}
-
 		size_t surfaceCount = surfaces.size();
 		for (size_t i = 0; i < surfaceCount; i++)
 		{
@@ -363,18 +351,10 @@ namespace merge
 		{
 			surfaces.erase(surfaces.begin() + *it);
 		}
-
-		progress.end();
 	}
 
-	void combineSurfaces(std::vector<codshared::Surface>& surfaces, bool showProgress)
+	void combineSurfaces(std::vector<codshared::Surface>& surfaces, codshared::progress& progress)
 	{
-		util::progress_bar progress = util::progress_bar(surfaces.size(), "Combining Surfaces");
-		if (!showProgress)
-		{
-			progress.hide();
-		}
-
 		for (auto surface1 = surfaces.begin(); surface1 < surfaces.end(); surface1++)
 		{
 			std::vector<codshared::AABB> currentAABBs;
@@ -425,11 +405,9 @@ namespace merge
 
 			progress++;
 		}
-
-		progress.end();
 	}
 
-	void sortMaterials(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials)
+	void sortMaterials(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials, codshared::progress& progress)
 	{
 		for (codshared::Surface& surface : surfaces)
 		{
@@ -457,15 +435,18 @@ namespace merge
 					vertex.vcs[i] = oldVCs[materialIndexPermutationTable[i]];
 				}
 			}
+
+			progress++;
 		}
 	}
 
-	void merge(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials, bool showProgress)
+	void merge(std::vector<codshared::Surface>& surfaces, std::vector<codshared::Material>& materials)
 	{
-		merge::splitSurfaces(surfaces, materials, showProgress);
+		codshared::progress dummy;
+		merge::splitSurfaces(surfaces, materials, dummy);
 		merge::generateAABBs(surfaces);
-		merge::mergeSurfaces(surfaces, showProgress);
-		merge::combineSurfaces(surfaces, showProgress);
-		merge::sortMaterials(surfaces, materials);
+		merge::mergeSurfaces(surfaces, dummy);
+		merge::combineSurfaces(surfaces, dummy);
+		merge::sortMaterials(surfaces, materials, dummy);
 	}
 };

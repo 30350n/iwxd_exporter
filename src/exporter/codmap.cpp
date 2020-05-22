@@ -25,9 +25,9 @@ namespace codmap
 		this->sunRotation.write(file);
 	}
 
-	void World::write(std::ofstream& file)
+	void World::write(std::ofstream& file, codshared::progress& progress)
 	{
-		util::progress_bar progress = util::progress_bar(this->materials.size() + this->models.size() + this->surfaces.size(), "Writing File");
+		progress.setGoal(this->materials.size() + this->models.size() + this->surfaces.size());
 
 		util::write(file, this->name);
 		this->sky.write(file);
@@ -53,6 +53,6 @@ namespace codmap
 			progress++;
 		}
 
-		progress.end();
+		progress.done = true;
 	}
 };

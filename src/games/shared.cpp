@@ -66,7 +66,9 @@ namespace shared
 		std::filesystem::path iwd_directory = "main";
 		if (!std::filesystem::is_directory(iwd_directory))
 		{
+#ifdef _DEBUG
 			printf("%s is not a directory\n", iwd_directory.string().c_str());
+#endif
 			return false;
 		}
 

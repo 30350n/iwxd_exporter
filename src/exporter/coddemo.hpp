@@ -76,6 +76,22 @@ namespace coddemo
 		void write(std::ofstream& file);
 	};
 
+	struct demo_progress
+	{
+		codshared::progress read;
+		codshared::progress mergeXModels;
+		codshared::progress write;
+		codshared::progress exportImages;
+
+		void reset()
+		{
+			this->read.reset();
+			this->mergeXModels.reset();
+			this->write.reset();
+			this->exportImages.reset();
+		}
+	};
+
 	extern std::ofstream outputFile;
 	extern std::filesystem::path outputFilePath;
 
@@ -86,9 +102,9 @@ namespace coddemo
 	extern size_t currentFrame;
 	extern std::array<Frame, 16> frameBuffer;
 
-	extern util::table xmodelNameTable;
-	extern util::table materialNameTable;
-	extern util::table stringTable;
+	extern codshared::string_table xmodelNameTable;
+	extern codshared::string_table materialNameTable;
+	extern codshared::string_table stringTable;
 
 	template<typename COD>
 	std::string getDemoName()
@@ -126,7 +142,7 @@ namespace coddemo
 
 		std::string demoName = getDemoName<COD>();
 		uint64_t timeStamp = std::time(nullptr);
-		std::ostringstream filename;
+		std::stringstream filename;
 		filename << demoName << "_" << std::uppercase << std::hex << timeStamp << "." << COD::EXTENSION_DEMO;
 		outputFilePath = COD::DIRECTORY / MAIN_DIRECTORY / filename.str();
 
@@ -155,8 +171,10 @@ namespace coddemo
 	}
 
 	template<typename COD>
-	void record_stop(bool merge)
+	void record_stop(bool merge, demo_progress& progress)
 	{
+		progress.reset();
+
 		isRecording = false;
 
 		COD::pauseDemo();
@@ -175,11 +193,14 @@ namespace coddemo
 
 		util::write(outputFile, (uint8_t)0);
 
+		progress.read.setGoal(xmodelNameTable.size() + materialNameTable.size());
+
 		std::vector<codshared::XModel> xmodels;
 		xmodels.reserve(xmodelNameTable.size());
 		for (auto& xmodelName : xmodelNameTable)
 		{
 			xmodels.push_back(codshared::getXModelByName<COD>(xmodelName, materialNameTable));
+			progress.read++;
 		}
 
 		std::unordered_set<codshared::ExportImage> images;
@@ -201,6 +222,21 @@ namespace coddemo
 
 				images.insert({ texture.name, options });
 			}
+
+			progress.read++;
+		}
+
+		progress.read.done = true;
+
+		if (merge)
+		{
+			progress.mergeXModels.setGoal(xmodels.size());
+			for (auto& xmodel : xmodels)
+			{
+				merge::merge(xmodel.surfaces, materials);
+				progress.mergeXModels++;
+			}
+			progress.mergeXModels.done = true;
 		}
 
 		std::function<void(std::ofstream&, std::string)> writeString = [&](std::ofstream& file, std::string value)
@@ -208,33 +244,32 @@ namespace coddemo
 			util::write(file, (uint32_t)stringTable.insert(value));
 		};
 
+		progress.write.setGoal(xmodels.size() + materials.size() + stringTable.size());
+
 		util::write(outputFile, (uint32_t)xmodels.size());
 		for (auto& xmodel : xmodels)
 		{
-			if (merge)
-			{
-				merge::merge(xmodel.surfaces, materials, false);
-			}
-
 			xmodel.write(outputFile, true, writeString);
+			progress.write++;
 		}
 
 		util::write(outputFile, (uint32_t)materials.size());
 		for (auto& material : materials)
 		{
 			material.write(outputFile, writeString);
+			progress.write++;
 		}
 		
 		util::write(outputFile, (uint32_t)stringTable.size());
 		for (auto& string : stringTable)
 		{
 			util::write(outputFile, string);
+			progress.write++;
 		}
 
-		printf("\r                                                                               ");
-		printf("\rRecorded %s [%06lu] [%6.1f MiB]\n", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / (float)util::MIB_IN_BYTES);
+		progress.write.done = true;
 
-		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
+		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY, progress.exportImages);
 
 		outputFile.close();
 
@@ -276,12 +311,16 @@ namespace coddemo
 						dobj = COD::cg_weapons[0x11 * centity->weapon];
 					}
 
-					entity.nameIndex = stringTable.insert(util::va("pov_%s", COD::clientInfo[entityID].name));
+					entity.nameIndex = stringTable.insert(std::string("pov_") + COD::clientInfo[entityID].name);
 					entity.type = entity.type = EntityType::POV;
 				}
 				else
 				{
 					dobj = COD::Com_GetClientDObj(entityID);
+
+					std::stringstream ss;
+					ss << std::setw(4) << std::setfill('0') << entityID;
+					std::string entityIDString = ss.str();
 
 					switch (centity->type)
 					{
@@ -296,25 +335,21 @@ namespace coddemo
 							break;
 
 						case COD::EntityType::ENTTYPE_WEAPON:
-							entity.nameIndex = stringTable.insert(util::va("weapon_%04i", entityID));
+							entity.nameIndex = stringTable.insert("weapon_" + entityIDString);
 							entity.type = EntityType::WEAPON;
 							break;
 
 						case COD::EntityType::ENTTYPE_PROJECTILE:
-							entity.nameIndex = stringTable.insert(util::va("projectile_%04i", entityID));
+							entity.nameIndex = stringTable.insert("projectile_" + entityIDString);
 							entity.type = EntityType::PROJECTILE;
 							break;
 
 						case COD::EntityType::ENTTYPE_PROP:
-							entity.nameIndex = stringTable.insert(util::va("prop_%04i", entityID));
+							entity.nameIndex = stringTable.insert("prop_" + entityIDString);
 							entity.type = EntityType::PROP;
 							break;
 
 						case COD::EntityType::ENTTYPE_INVALID:
-							continue;
-
-						default:
-							//printf("unknown entity type %i", centity->type);
 							continue;
 					}
 				}
@@ -385,7 +420,7 @@ namespace coddemo
 		if (isRecording)
 		{
 			size_t frameBufferPosition = currentFrame % frameBuffer.size();
-			
+
 			frameBuffer[frameBufferPosition] = getFrame<COD>();
 			currentFrame++;
 
@@ -400,8 +435,6 @@ namespace coddemo
 
 				isWritingFrame = false;
 			}
-
-			printf("\rRecording %s [%06lu] [%6.1f MiB]", outputFilePath.filename().string().c_str(), currentFrame, outputFile.tellp() / 1048576.0f);
 		}
 	}
 }

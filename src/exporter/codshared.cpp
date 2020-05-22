@@ -97,4 +97,40 @@ namespace codshared
 			surface.write(file, writeBones);
 		}
 	}
+
+	progress& progress::operator++()
+	{
+		this->current++;
+		return *this;
+	}
+
+	progress progress::operator++(int)
+	{
+		progress temp = *this;
+		this->operator++();
+		return temp;
+	}
+
+	void progress::setCurrent(size_t current)
+	{
+		this->current = current;
+	}
+
+	void progress::setGoal(size_t goal)
+	{
+		this->goal = goal;
+	}
+
+	void progress::get(size_t& currentProgress, size_t& totalProgress)
+	{
+		currentProgress = this->done ? this->goal : std::min(this->current, this->goal);
+		totalProgress = this->goal;
+	}
+
+	void progress::reset()
+	{
+		this->current = 0;
+		this->goal = 0;
+		this->done = false;
+	}
 }

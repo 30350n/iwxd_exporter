@@ -2,19 +2,6 @@
 
 namespace util
 {
-	std::string va(const char* format, ...)
-	{
-		constexpr int VA_BUFFER_SIZE = 4096;
-		static char buffer[VA_BUFFER_SIZE];
-
-		va_list args;
-		va_start(args, format);
-		vsprintf_s(buffer, VA_BUFFER_SIZE, format, args);
-		va_end(args);
-
-		return buffer;
-	}
-
 	std::string sanitized(const std::string& string)
 	{
 		std::string sanitized = string;
@@ -88,11 +75,6 @@ namespace util
 		result.data[2] = (float)atan2(siny_cosp, cosy_cosp);
 
 		return result;
-	}
-
-	bool pointerCompare(const void* a, const void* b)
-	{
-		return (uintptr_t)a < (uintptr_t)b;
 	}
 
 	float half2float(const uint16_t s) // stackoverflow

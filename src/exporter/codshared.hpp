@@ -8,6 +8,36 @@
 
 namespace codshared
 {
+	enum ExportOptions
+	{
+		EO_NONE,
+		EO_NORMAL,
+		EO_CUBEMAP,
+	};
+
+	struct ExportImage
+	{
+		std::string name;
+		ExportOptions options;
+
+		bool operator==(const ExportImage& rhs) const
+		{
+			return this->name == rhs.name;
+		}
+	};
+}
+
+template<>
+struct std::hash<codshared::ExportImage>
+{
+	size_t operator()(const codshared::ExportImage& obj) const
+	{
+		return hash<std::string>()(obj.name);
+	}
+};
+
+namespace codshared
+{
 	enum GameID:uint8_t
 	{
 		IW3,
@@ -118,6 +148,55 @@ namespace codshared
 		void write(std::ofstream& file, bool writeBones, std::function<void(std::ofstream& file, std::string value)> writeString);
 	};
 
+	class progress
+	{
+		private:
+			size_t current = 0;
+			size_t goal = 0;
+
+		public:
+			bool done = false;
+
+			progress& operator++();
+			progress operator++(int);
+
+			void setCurrent(size_t current);
+			void setGoal(size_t goal);
+			void get(size_t& currentProgress, size_t& totalProgress);
+			void reset();
+	};
+
+	class string_table
+	{
+		private:
+			std::vector<std::string> data;
+
+		public:
+			size_t insert(std::string key)
+			{
+				auto it = std::find(data.begin(), data.end(), key);
+				if (it == this->data.end())
+				{
+					this->data.push_back(key);
+					return this->data.size() - 1;
+				}
+				else
+				{
+					return it - data.begin();
+				}
+			}
+
+			std::string& operator[](size_t index) { return data[index]; }
+			std::string operator[](size_t index) const { return data[index]; }
+
+			auto begin() { return this->data.begin(); }
+			auto begin() const { return this->data.begin(); }
+			auto end() { return this->data.end(); }
+			auto end() const { return this->data.end(); }
+			auto size() const { return this->data.size(); }
+			void clear() { this->data.clear(); }
+	};
+
 	template<typename COD>
 	Material getMaterial(typename COD::Material* material)
 	{
@@ -130,7 +209,9 @@ namespace codshared
 		result.textureCount = std::min(material->textureCount, (uint8_t)MAX_TEXTURES);
 		if (material->textureCount > MAX_TEXTURES)
 		{
+#ifdef _DEBUG
 			printf("Warning: material->textureCount > MAX_TEXTURES (%d > %d)\n", material->textureCount, MAX_TEXTURES);
+#endif
 		}
 
 		for (uint8_t i = 0; i < result.textureCount; i++)
@@ -164,7 +245,7 @@ namespace codshared
 	}
 
 	template<typename COD>
-	XModel getXModel(typename COD::XModel* xmodel, util::table& materialNameTable)
+	XModel getXModel(typename COD::XModel* xmodel, codshared::string_table& materialNameTable)
 	{
 		XModel result;
 
@@ -294,7 +375,9 @@ namespace codshared
 		
 		if (!material)
 		{
+#ifdef _DEBUG
 			printf("Failed to load %s\n", name.c_str());
+#endif
 			return Material();
 		}
 
@@ -302,13 +385,15 @@ namespace codshared
 	}
 
 	template<typename COD>
-	XModel getXModelByName(std::string name, util::table& materialNameTable)
+	XModel getXModelByName(std::string name, codshared::string_table& materialNameTable)
 	{
 		auto xmodel = (typename COD::XModel*)COD::DB_FindXAssetHeader(COD::XAssetType::XMODEL, name);
 
 		if (!xmodel)
 		{
+#ifdef _DEBUG
 			printf("Failed to load %s\n", name.c_str());
+#endif
 			return XModel();
 		}
 
@@ -321,37 +406,20 @@ namespace codshared
 		return COD::Dvar_FindVar("mapname")->current.string;
 	}
 
-	enum ExportOptions
-	{
-		EO_NONE,
-		EO_NORMAL,
-		EO_CUBEMAP,
-	};
-
-	struct ExportImage
-	{
-		std::string name;
-		ExportOptions options;
-
-		bool operator==(const ExportImage& rhs) const
-		{
-			return this->name == rhs.name;
-		}
-	};
-
 	template<typename COD>
-	void exportImages(std::unordered_set<ExportImage> images, std::filesystem::path textureDirectory, bool overwrite = false)
+	void exportImages(std::unordered_set<ExportImage> images, std::filesystem::path textureDirectory, progress& progress, bool overwrite=false)
 	{
 		std::filesystem::create_directories(textureDirectory);
 		if (!std::filesystem::exists(textureDirectory))
 		{
+#ifdef _DEBUG
 			printf("Failed to create directory: %s!\n", textureDirectory.string().c_str());
 			printf("Failed to export images!\n");
+#endif
 			return;
 		}
 
-		size_t exportedCount = 0;
-		uintmax_t exportedSize = 0;
+		progress.setGoal(images.size());
 
 		for (auto& eimage : images)
 		{
@@ -361,14 +429,18 @@ namespace codshared
 				std::filesystem::path tempPath = COD::assetHandler.getTempAsset("images/" + eimage.name + ".iwi");
 				if (tempPath == "")
 				{
+#ifdef _DEBUG
 					printf("Failed to export %s.iwi\n", eimage.name.c_str());
+#endif
 					continue;
 				}
 
 				auto img = image::load_iwi(tempPath);
 				if (!img || !img->GetPixels())
 				{
+#ifdef _DEBUG
 					printf("Failed to load %s.iwi\n", eimage.name.c_str());
+#endif
 					continue;
 				}
 
@@ -386,25 +458,12 @@ namespace codshared
 					}
 
 					DirectX::SaveToTGAFile(*img->GetImage(0, 0, 0), path.c_str());
-
-					exportedSize += std::filesystem::file_size(path);
-					exportedCount++;
-					printf("\r                                                                               ");
-					printf("\rExporting %s [%6.1f MiB]", eimage.name.c_str(), exportedSize / (float)util::MIB_IN_BYTES);
 				}
 			}
+
+			progress++;
 		}
 
-		printf("\r                                                                               ");
-		printf("\rExported %d textures [%6.1f MiB]\n", exportedCount, exportedSize / (float)util::MIB_IN_BYTES);
+		progress.done = true;
 	}
 }
-
-template<>
-struct std::hash<codshared::ExportImage>
-{
-	size_t operator()(const codshared::ExportImage& obj) const
-	{
-		return hash<std::string>()(obj.name);
-	}
-};

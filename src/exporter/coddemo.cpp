@@ -13,9 +13,9 @@ namespace coddemo
 	size_t currentFrame;
 	std::array<Frame, 16> frameBuffer;
 
-	util::table xmodelNameTable;
-	util::table materialNameTable;
-	util::table stringTable;
+	codshared::string_table xmodelNameTable;
+	codshared::string_table materialNameTable;
+	codshared::string_table stringTable;
 
 	void CameraFrame::write(std::ofstream& file)
 	{

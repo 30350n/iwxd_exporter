@@ -4,6 +4,7 @@
 #include "gui.hpp"
 
 int nk_checkbox_label(struct nk_context* ctx, const char* label, bool* active);
+void draw_string(nk_command_buffer* canvas, struct nk_rect bounds, std::string string, nk_flags alignment, nk_style* style, nk_color color);
 
 namespace gui
 {
@@ -21,12 +22,14 @@ namespace gui
 	nk_color gray50 = nk_rgb(50, 50, 50);
 	nk_color gray60 = nk_rgb(60, 60, 60);
 	nk_color gray80 = nk_rgb(80, 80, 80);
+	nk_color gray224 = nk_rgb(224, 224, 224);
 	nk_color backgroundColor = gray26;
 
 	void initStyles(gdip_context& gdip);
 	nk_style_button tabStyle;
 	nk_style_button activeTabStyle;
 	nk_style_button bigButtonStyle;
+	nk_style_button inactiveBigButtonStyle;
 	nk_style_button inactiveBox;
 	nk_style_button smallButtonStyle;
 	nk_style_button activeSmallButtonStyle;
@@ -44,6 +47,7 @@ namespace gui
 
 	void initFonts(gdip_context& gdip);
 	void freeFonts();
+	GdipFont* consolas10;
 	GdipFont* consolas12;
 	GdipFont* modernSans12;
 	GdipFont* modernSans16;
@@ -52,7 +56,7 @@ namespace gui
 	void tabAdvanced(gdip_context& gdip, codinterface::exporter& exporter);
 	void tabAbout(gdip_context& gdip);
 	void footer(gdip_context& gdip);
-	void showProgress();
+	bool showProgressWindow(gdip_context& gdip, codinterface::exporter& exporter);
 
 	const uint16_t width = 300;
 	const uint16_t height = 350;
@@ -68,6 +72,7 @@ namespace gui
 		wnd.setIcon(iwxd_icon);
 
 		tab topTab = tab::MAIN;
+		bool confirmedExport = true;
 		while (wnd.handleInput())
 		{
 			auto ctx = &wnd.gdip.nk_ctx;
@@ -78,8 +83,13 @@ namespace gui
 			{
 				nk_layout_space_begin(ctx, NK_STATIC, height, INT_MAX);
 
-				if (!output.isExporting)
+				if (output.isExporting || !confirmedExport)
 				{
+					confirmedExport = showProgressWindow(wnd.gdip, exporter);
+				}
+				else
+				{
+					nk_gdip_set_font(wnd.gdip, modernSans16);
 					nk_layout_space_push(ctx, nk_rect(0, 0, 101, 25));
 					if (nk_button_label_styled(ctx, topTab == tab::MAIN ? &activeTabStyle : &tabStyle, "MAIN"))
 					{
@@ -111,10 +121,6 @@ namespace gui
 							break;
 					}
 				}
-				else
-				{
-					showProgress();
-				}
 
 				footer(wnd.gdip);
 
@@ -144,18 +150,27 @@ namespace gui
 		static timescale demoTimescale;
 
 		auto ctx = &gdip.nk_ctx;
+		auto canvas = nk_window_get_canvas(ctx);
 		auto output = exporter.getOutput();
 		if (!exporter.isDemoLoaded())
 		{
+			nk_gdip_set_font(gdip, modernSans16);
 			nk_layout_space_push(ctx, nk_rect(15, 50, 270, 80));
 			nk_button_label_styled(ctx, &inactiveBox, "Load a demo to start recording!");
 		}
 		else
 		{
 			nk_layout_space_push(ctx, nk_rect(15, 50, 80, 80));
-			if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
+			if (!output.isRecording)
 			{
-				exporter.demoRewind();
+				if (nk_button_image_styled(ctx, &bigButtonStyle, rewindButton))
+				{
+					exporter.demoRewind();
+				}
+			}
+			else
+			{
+				nk_button_image_styled(ctx, &inactiveBigButtonStyle, rewindButton);
 			}
 
 			nk_layout_space_push(ctx, nk_rect(110, 50, 80, 80));
@@ -172,6 +187,25 @@ namespace gui
 				{
 					exporter.setCommand(codinterface::command::STOP_RECORDING);
 				}
+
+				auto demoName = coddemo::outputFilePath.stem().string();
+				auto extension = coddemo::outputFilePath.extension().string();
+				auto maxNameLength = 26 - extension.size();
+				if (demoName.size() > maxNameLength)
+				{
+					demoName = demoName.substr(0, maxNameLength - 5) + "(...)";
+				}
+				demoName += extension;
+
+				nk_fill_rect(canvas, nk_rect(15, 140, 270, 55), 3.0, gray15);
+
+				nk_gdip_set_font(gdip, consolas12);
+				nk_layout_space_push(ctx, nk_rect(25, 150, 260, 15));
+				nk_labelf(ctx, NK_TEXT_LEFT, "Recording %s", demoName.c_str());
+				nk_layout_space_push(ctx, nk_rect(25, 170, 100, 15));
+				nk_labelf(ctx, NK_TEXT_LEFT, "Frame %06lu", coddemo::currentFrame);
+				nk_layout_space_push(ctx, nk_rect(175, 170, 100, 15));
+				nk_labelf(ctx, NK_TEXT_RIGHT, "%6.1f MiB", (float)coddemo::outputFile.tellp() / (float)util::MIB_IN_BYTES);
 			}
 
 			nk_gdip_set_font(gdip, consolas12);
@@ -187,7 +221,6 @@ namespace gui
 				demoTimescale = timescale::X10;
 				exporter.demoSetTimescale(10.0f);
 			}
-			nk_gdip_set_font(gdip, modernSans16);
 
 			nk_layout_space_push(ctx, nk_rect(205, 80, 80, 50));
 			if (nk_button_image_styled(ctx, &bigButtonStyle, exporter.demoIsPlaying ? pauseButton : playButton))
@@ -198,10 +231,13 @@ namespace gui
 
 		if (exporter.isMapLoaded())
 		{
-			nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
-			if (nk_button_image_styled(ctx, &bigButtonStyle, exportMapButton))
+			if (!output.isRecording)
 			{
-				exporter.setCommand(codinterface::command::EXPORT_MAP);
+				nk_layout_space_push(ctx, nk_rect(15, 150, 270, 80));
+				if (nk_button_image_styled(ctx, &bigButtonStyle, exportMapButton))
+				{
+					exporter.setCommand(codinterface::command::EXPORT_MAP);
+				}
 			}
 		}
 		else
@@ -249,8 +285,6 @@ namespace gui
 		nk_layout_space_push(ctx, nk_rect(xOffset, ypos, xSize, ysize));
 		nk_checkbox_label(ctx, "Merge XModels", &input.mapMergeXModels);
 
-		nk_gdip_set_font(gdip, modernSans16);
-
 		exporter.setInput(input);
 	}
 
@@ -260,17 +294,141 @@ namespace gui
 		nk_draw_image(canvas, nk_rect(0, 25, about.w, about.h), &about, nk_white);
 	}
 
+	bool showProgressWindow(gdip_context& gdip, codinterface::exporter& exporter)
+	{
+		auto ctx = &gdip.nk_ctx;
+		auto canvas = nk_window_get_canvas(ctx);
+		auto input = exporter.getInput();
+		auto output = exporter.getOutput();
+
+		static bool isDemoExport;
+		if (output.isExporting && output.isRecording)
+		{
+			isDemoExport = true;
+		}
+		
+		float ypos = 20;
+
+		nk_gdip_set_font(gdip, modernSans16);
+		nk_layout_space_push(ctx, nk_rect(50, ypos, 200, 40));
+		nk_label(ctx, isDemoExport ? "Exporting Demo" : "Exporting Map", NK_TEXT_CENTERED);
+		ypos += 45;
+
+		if (isDemoExport)
+		{
+			bool demoExportLastStepDone = output.demoProgress.exportImages.done;
+			{
+				size_t currentProgress, totalProgress, currentStep, totalSteps;
+				std::string currentLabel;
+				exporter.getDemoExportProgress(currentProgress, totalProgress, currentStep, totalSteps, currentLabel);
+
+				nk_gdip_set_font(gdip, consolas12);
+
+				if (input.demoAutoExportMap)
+				{
+					totalSteps++;
+					currentStep += (output.isExporting ? 0 : 1);
+				}
+
+				std::string stepLabel = std::to_string(currentStep) + "/" + std::to_string(totalSteps);
+				nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+				nk_progress(ctx, &currentStep, totalSteps, 0);
+				draw_string(canvas, nk_rect(25, ypos, 250, 25), stepLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+				ypos += 35;
+			
+				if (currentStep < totalSteps && !demoExportLastStepDone)
+				{
+					nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+					nk_progress(ctx, &currentProgress, totalProgress, 0);
+					draw_string(canvas, nk_rect(25, ypos, 250, 25), currentLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+					ypos += 35;
+				}
+			}
+
+			if (demoExportLastStepDone)
+			{
+				if (output.skippedMapExport)
+				{
+					nk_gdip_set_font(gdip, consolas12);
+					nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+					nk_label(ctx, "Skipped Exporting Map", NK_TEXT_CENTERED);
+					ypos += 25;
+
+					nk_gdip_set_font(gdip, consolas10);
+					nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 10));
+					nk_label(ctx, "(Map has already been exported)", NK_TEXT_CENTERED);
+					ypos += 15;
+
+				}
+				else
+				{
+					size_t currentProgress, totalProgress, currentStep, totalSteps;
+					std::string currentLabel;
+					exporter.getMapExportProgress(currentProgress, totalProgress, currentStep, totalSteps, currentLabel);
+
+					nk_gdip_set_font(gdip, consolas12);
+					std::string stepLabel = "Exporting Map " + std::to_string(currentStep) + "/" + std::to_string(totalSteps);
+					nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+					nk_progress(ctx, &currentStep, totalSteps, 0);
+					draw_string(canvas, nk_rect(25, ypos, 250, 25), stepLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+					ypos += 35;
+
+					if (currentStep < totalSteps)
+					{
+						nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+						nk_progress(ctx, &currentProgress, totalProgress, 0);
+						draw_string(canvas, nk_rect(25, ypos, 250, 25), currentLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+						ypos += 35;
+					}
+				}
+			}
+		}	
+		else
+		{
+			size_t currentProgress, totalProgress, currentStep, totalSteps;
+			std::string currentLabel;
+			exporter.getMapExportProgress(currentProgress, totalProgress, currentStep, totalSteps, currentLabel);
+
+			nk_gdip_set_font(gdip, consolas12);
+			std::string stepLabel = std::to_string(currentStep) + "/" + std::to_string(totalSteps);
+			nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+			nk_progress(ctx, &currentStep, totalSteps, 0);
+			draw_string(canvas, nk_rect(25, ypos, 250, 25), stepLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+			ypos += 35;
+
+			if (currentStep < totalSteps)
+			{
+				nk_layout_space_push(ctx, nk_rect(25, ypos, 250, 25));
+				nk_progress(ctx, &currentProgress, totalProgress, 0);
+				draw_string(canvas, nk_rect(25, ypos, 250, 25), currentLabel, NK_TEXT_CENTERED, &ctx->style, gray224);
+				ypos += 35;
+			}
+		}
+
+		if (!output.isExporting)
+		{
+			nk_gdip_set_font(gdip, modernSans16);
+
+			nk_layout_space_push(ctx, nk_rect(0, 210, 300, 30));
+			auto label = std::string("Successfully exported ") + (isDemoExport ? "Demo" : "Map");
+			nk_label(ctx, label.c_str(), NK_TEXT_CENTERED);
+
+			nk_layout_space_push(ctx, nk_rect(100, 250, 100, 30));
+			if (nk_button_label_styled(ctx, &bigButtonStyle, "Close"))
+			{
+				isDemoExport = false;
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	void footer(gdip_context& gdip)
 	{
 		nk_gdip_set_font(gdip, modernSans12);
-		nk_layout_space_push(&gdip.nk_ctx, nk_rect(0, (float)(height - 25), 300, 25));
-		nk_label(&gdip.nk_ctx, "Created by Bobbe and luckyy", NK_TEXT_ALIGN_CENTERED);
-		nk_gdip_set_font(gdip, modernSans16);
-	}
-
-	void showProgress()
-	{
-		// TODO: progress ui
+		nk_layout_space_push(&gdip.nk_ctx, nk_rect(0, (float)(height - 30), 300, 25));
+		nk_label(&gdip.nk_ctx, "Created by Bobbe and luckyy", NK_TEXT_CENTERED);
 	}
 
 	void initImages(gdip_context& gdip)
@@ -299,6 +457,7 @@ namespace gui
 
 	void initFonts(gdip_context& gdip)
 	{
+		consolas10 = nk_gdipfont_create(L"Consolas", 10);
 		consolas12 = nk_gdipfont_create(L"Consolas", 12);
 		modernSans12 = nk_gdipfont_create_from_memory(gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 12);
 		modernSans16 = nk_gdipfont_create_from_memory(gdip, rcs::fnt::ModernSans_Light_otf, rcs::fnt::ModernSans_Light_otf_size, 16);
@@ -307,6 +466,7 @@ namespace gui
 
 	void freeFonts()
 	{
+		nk_gdipfont_del(consolas10);
 		nk_gdipfont_del(consolas12);
 		nk_gdipfont_del(modernSans12);
 		nk_gdipfont_del(modernSans16);
@@ -351,6 +511,11 @@ namespace gui
 		bigButtonStyle.hover = nk_style_item_color(gray60);
 		bigButtonStyle.active = nk_style_item_color(gray80);
 
+		inactiveBigButtonStyle = bigButtonStyle;
+		inactiveBigButtonStyle.normal = nk_style_item_color(gray40);
+		inactiveBigButtonStyle.hover = nk_style_item_color(gray40);
+		inactiveBigButtonStyle.active = nk_style_item_color(gray40);
+
 		inactiveBox = gdip.nk_ctx.style.button;
 		inactiveBox.border = 1;
 		inactiveBox.rounding = 3;
@@ -375,4 +540,14 @@ int nk_checkbox_label(struct nk_context* ctx, const char* label, bool* active)
 	auto result = nk_checkbox_label(ctx, label, &value);
 	*active = value;
 	return result;
+}
+
+void draw_string(nk_command_buffer* canvas, struct nk_rect bounds, std::string string, nk_flags alignment, nk_style* style, nk_color color)
+{
+	struct nk_text text;
+	text.padding.x = style->text.padding.x;
+	text.padding.y = style->text.padding.y;
+	text.background = nk_rgba(0, 0, 0, 0);
+	text.text = color;
+	nk_widget_text(canvas, bounds, string.c_str(), string.size(), &text, alignment, style->font);
 }

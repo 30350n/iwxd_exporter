@@ -43,7 +43,27 @@ namespace codmap
 		std::vector<Model> models;
 		std::vector<codshared::Surface> surfaces;
 
-		void write(std::ofstream& file);
+		void write(std::ofstream& file, codshared::progress& progress);
+	};
+
+	struct map_progress
+	{
+		codshared::progress read;
+		codshared::progress mergeSurfaces;
+		codshared::progress combineSurfaces;
+		codshared::progress mergeXModels;
+		codshared::progress write;
+		codshared::progress exportImages;
+
+		void reset()
+		{
+			this->read.reset();
+			this->mergeSurfaces.reset();
+			this->combineSurfaces.reset();
+			this->mergeXModels.reset();
+			this->write.reset();
+			this->exportImages.reset();
+		}
 	};
 
 	template<typename COD>
@@ -54,7 +74,7 @@ namespace codmap
 	}
 
 	template<typename COD>
-	World getWorld(std::string name)
+	World getWorld(std::string name, codshared::progress& progress)
 	{
 		World result;
 
@@ -70,11 +90,10 @@ namespace codmap
 		result.sky.sunIntensity = gfxWorld->sunParams.sunIntensity;
 		result.sky.sunRotation = gfxWorld->sunParams.sunRotation;
 
-		util::table materialNameTable;
+		codshared::string_table materialNameTable;
 		std::vector<typename COD::XModel*> xmodels;
 
-		util::progress_bar progress = util::progress_bar(gfxWorld->modelCount + gfxWorld->surfaceCount, "Loading World");
-
+		progress.setGoal(gfxWorld->modelCount + gfxWorld->surfaceCount);
 		for (auto i = decltype(gfxWorld->modelCount){0}; i < gfxWorld->modelCount; i++)
 		{
 			XModelInstance instance;
@@ -169,14 +188,16 @@ namespace codmap
 			result.materials.push_back(codshared::getMaterialByName<COD>(materialName));
 		}
 
-		progress.end();
+		progress.done = true;
 
 		return result;
 	}
 
 	template<typename COD>
-	void exportMap(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels)
+	bool exportMap(bool overwrite, bool combineSurfaces, bool mergeSurfaces, bool mergeXModels, map_progress& progress)
 	{
+		progress.reset();
+
 		std::string mapName = codshared::getMapName<COD>();
 		std::string outputFileName = mapName + "." + COD::EXTENSION_MAP;
 		std::filesystem::path outputFilePath = COD::DIRECTORY / MAIN_DIRECTORY / outputFileName;
@@ -188,7 +209,7 @@ namespace codmap
 			printf("Failed to create directory: %s!\n", outputFilePath.parent_path().string().c_str());
 			printf("Failed to export map!\n");
 #endif
-			return;
+			return false;
 		}
 
 		if (std::filesystem::exists(outputFilePath) && !overwrite)
@@ -196,32 +217,39 @@ namespace codmap
 #ifdef _DEBUG
 			printf("Skipped exporting map: %s already exists.\n", outputFileName.c_str());
 #endif
-			return;
+			return false;
 		}
 
 		COD::pauseDemo();
 
-		World world = getWorld<COD>(mapName);
+		World world = getWorld<COD>(mapName, progress.read);
 
 		if (mergeSurfaces)
 		{
-			merge::splitSurfaces(world.surfaces, world.materials, false);
+			progress.mergeSurfaces.setGoal((size_t)(world.surfaces.size() * 3.5f)); // estimate
+			merge::splitSurfaces(world.surfaces, world.materials, progress.mergeSurfaces);
 			merge::generateAABBs(world.surfaces);
-			merge::mergeSurfaces(world.surfaces, false);
-			merge::sortMaterials(world.surfaces, world.materials);
+			merge::mergeSurfaces(world.surfaces, progress.mergeSurfaces);
+			merge::sortMaterials(world.surfaces, world.materials, progress.mergeSurfaces);
+			progress.mergeSurfaces.done = true;
 		}
 
 		if (combineSurfaces)
 		{
-			merge::combineSurfaces(world.surfaces, false);
+			progress.combineSurfaces.setGoal(world.surfaces.size());
+			merge::combineSurfaces(world.surfaces, progress.combineSurfaces);
+			progress.combineSurfaces.done = true;
 		}
 
 		if (mergeXModels)
 		{
+			progress.mergeXModels.setGoal(world.models.size());
 			for (auto& model : world.models)
 			{
-				merge::merge(model.xmodel.surfaces, world.materials, false);
+				merge::merge(model.xmodel.surfaces, world.materials);
+				progress.mergeXModels++;
 			}
+			progress.mergeXModels.done = true;
 		}
 
 		std::ofstream outputFile(outputFilePath, std::ios::binary);
@@ -231,9 +259,7 @@ namespace codmap
 		util::write(outputFile, FORMATVERSION);
 		util::write(outputFile, util::getHWID());
 		util::write(outputFile, (uint8_t)COD::GAME_ID);
-		world.write(outputFile);
-
-		printf("Exported %s [%6.1f MiB]\n", outputFileName.c_str(), outputFile.tellp() / (float)util::MIB_IN_BYTES);
+		world.write(outputFile, progress.write);
 		outputFile.close();
 
 		std::unordered_set<codshared::ExportImage> images;
@@ -257,8 +283,10 @@ namespace codmap
 			}
 		}
 
-		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY);
+		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY, progress.exportImages);
 
 		COD::resumeDemo();
+
+		return true;
 	}
 };
