@@ -345,7 +345,7 @@ namespace gui
 				}
 			}
 
-			if (demoExportLastStepDone)
+			if (demoExportLastStepDone && input.demoAutoExportMap)
 			{
 				if (output.skippedMapExport)
 				{

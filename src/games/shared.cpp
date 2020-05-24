@@ -72,7 +72,31 @@ namespace shared
 			return false;
 		}
 
-		for (auto& entry : std::filesystem::directory_iterator(iwd_directory))
+		loadIWDs(iwd_directory);
+
+		std::filesystem::path mod_directory = "mods";
+		if (std::filesystem::is_directory(mod_directory))
+		{
+			for (auto& entry : std::filesystem::directory_iterator(mod_directory))
+			{
+				if (entry.is_directory())
+				{
+					loadIWDs(entry);
+				}
+			}
+		}
+
+		return true;
+	}
+
+	void iwd_handler::loadIWDs(std::filesystem::path directory)
+	{
+		if (!std::filesystem::is_directory(directory))
+		{
+			return;
+		}
+
+		for (auto& entry : std::filesystem::directory_iterator(directory))
 		{
 			if (entry.is_regular_file() && entry.path().extension() == ".iwd")
 			{
@@ -81,19 +105,21 @@ namespace shared
 				{
 					iwds.push_back(iwd_path);
 
+#ifdef _DEBUG
+					printf("loading %s\n", iwd_path.string().c_str());
+#endif
+
 					uint32_t assetCount = zip_total_entries(iwd);
 					for (uint32_t i = 0; i < assetCount; i++)
 					{
 						zip_entry_openbyindex(iwd, i);
-						assetMap.insert(std::pair<std::string, size_t>(zip_entry_name(iwd), iwds.size() - 1));
+						assetMap[zip_entry_name(iwd)] = iwds.size() - 1;
 					}
 
 					zip_close(iwd);
 				}
 			}
 		}
-
-		return true;
 	}
 
 	bool iwd_handler::exists(const std::string & assetPath)

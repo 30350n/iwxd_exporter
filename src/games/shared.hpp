@@ -14,6 +14,7 @@ namespace shared
 		static std::map<std::string, size_t> assetMap;
 
 		static bool init();
+		static void loadIWDs(std::filesystem::path directory);
 		static bool exists(const std::string& assetPath);
 		static std::filesystem::path getTempAsset(const std::string& assetPath);
 	};

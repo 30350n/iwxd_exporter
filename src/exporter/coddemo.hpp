@@ -351,6 +351,9 @@ namespace coddemo
 
 						case COD::EntityType::ENTTYPE_INVALID:
 							continue;
+
+						default:
+							continue;
 					}
 				}
 
