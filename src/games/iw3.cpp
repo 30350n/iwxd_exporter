@@ -1,13 +1,11 @@
 #include <stdafx.hpp>
 #include <util/memory.hpp>
 #include <exporter/coddemo.hpp>
-#include <exporter/codmap.hpp>
 #include "iw3.hpp"
 
 uintptr_t IW3::Dvar_FindVar_Address1;
 uintptr_t IW3::Dvar_FindVar_Address2;
 uintptr_t IW3::CG_DObjGetWorldBoneMatrix_Address;
-uintptr_t IW3::CG_DObjGetWorldTagMatrix_Address;
 uintptr_t IW3::CG_DObjGetWorldTagMatrix_PosOffset_Address;
 uintptr_t IW3::DB_FindXAssetHeader_Address;
 uintptr_t IW3::CL_RunOncePerClientFrame_Address;
@@ -40,7 +38,7 @@ bool IW3::init(HMODULE game_hModule)
 		{ &Dvar_FindVar_Address1, { 0x56B5D0, "56 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 19 8B 35 ?? ?? ?? ?? EB 03 8D 49 00 6A 00 FF D6 8B 0D ?? ?? ?? ?? 85 C9 75 F2 8B C7", 0, false, false } },
 		{ &Dvar_FindVar_Address2, { 0x56B5D0, "56 57 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 18", 0, false, false } },
 		{ &CG_DObjGetWorldBoneMatrix_Address, { 0x4352E0, "83 EC 14 53 8B 1D ?? ?? ?? ?? 55", 0, false, true } },
-		{ &CG_DObjGetWorldTagMatrix_Address, { 0x434070, "83 EC 34 53 8B 5C 24 40 55 8B 6C 24 48", 0, false, true } },
+		{ &CG_DObjGetWorldTagMatrix_PosOffset_Address, { 0x4341D8, "D8 05 ?? ?? ?? ?? D9 5D 00 D9 40 14 D8 05", 2, false, true } },
 		{ &DB_FindXAssetHeader_Address, { 0x489570, "55 8B EC 83 E4 F8 51 53 56 33 DB", 0, false, true } },
 		{ &CL_RunOncePerClientFrame_Address, { 0x46C8D0, "56 B9 ?? ?? ?? ?? 8B F0", 0, false, true } },
 		{ &CG_CalcFov_Address, { 0x450510, "55 8B EC 83 E4 F8 83 EC 08 D9 45 08 DC 0D", 0, false, true } },
@@ -81,8 +79,6 @@ bool IW3::init(HMODULE game_hModule)
 	{
 		return false;
 	}
-
-	CG_DObjGetWorldTagMatrix_PosOffset_Address = CG_DObjGetWorldTagMatrix_Address + 0x15A + 2;
 
 	// memory patches
 	memcpy_s(originalDemoPauseBytes, sizeof(originalDemoPauseBytes), (void*)DemoPause_Address, 6);
@@ -213,8 +209,8 @@ std::function<IW3::dvar_t * (std::string name)> IW3::Dvar_FindVar;
 
 IW3::dvar_t* IW3::Dvar_FindVar1(std::string name)
 {
-	typedef IW3::dvar_t* (__cdecl* Dvar_FindVar_t)();
-	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)IW3::Dvar_FindVar_Address1;
+	typedef dvar_t* (__cdecl* Dvar_FindVar_t)();
+	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)Dvar_FindVar_Address1;
 
 	const char* _name = name.c_str();
 
@@ -224,8 +220,8 @@ IW3::dvar_t* IW3::Dvar_FindVar1(std::string name)
 
 IW3::dvar_t* IW3::Dvar_FindVar2(std::string name)
 {
-	typedef IW3::dvar_t* (__cdecl* Dvar_FindVar_t)(const char* name);
-	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)IW3::Dvar_FindVar_Address2;
+	typedef dvar_t* (__cdecl* Dvar_FindVar_t)(const char* name);
+	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)Dvar_FindVar_Address2;
 
 	return Dvar_FindVar_Internal(name.c_str());
 };

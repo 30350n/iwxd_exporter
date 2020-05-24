@@ -7,11 +7,6 @@ struct IW3
 	static bool init(HMODULE game_hModule);
 	static void cleanup();
 
-	static bool record_start();
-	static void record_stop();
-
-	static void export_map(bool overwrite=false);
-
 	static const codshared::GameID GAME_ID = codshared::GameID::IW3;
 	static const uint32_t ENTITY_COUNT = 4096;
 	static const uint32_t HIGHEST_LOD = 0;
@@ -37,7 +32,6 @@ struct IW3
 	static uintptr_t Dvar_FindVar_Address1;
 	static uintptr_t Dvar_FindVar_Address2;
 	static uintptr_t CG_DObjGetWorldBoneMatrix_Address;
-	static uintptr_t CG_DObjGetWorldTagMatrix_Address;
 	static uintptr_t CG_DObjGetWorldTagMatrix_PosOffset_Address;
 	static uintptr_t DB_FindXAssetHeader_Address;
 	static uintptr_t CL_RunOncePerClientFrame_Address;
