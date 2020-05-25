@@ -86,9 +86,9 @@ namespace codmap
 		result.sky.skyTexture.type = codshared::TextureType::TT_COLOR;
 		result.sky.skyTexture.isCubemap = true;
 
-		result.sky.sunColor = gfxWorld->sunParams.sunColor;
-		result.sky.sunIntensity = gfxWorld->sunParams.sunIntensity;
-		result.sky.sunRotation = gfxWorld->sunParams.sunRotation;
+		//result.sky.sunColor = gfxWorld->sunParams.sunColor;
+		//result.sky.sunIntensity = gfxWorld->sunParams.sunIntensity;
+		//result.sky.sunRotation = gfxWorld->sunParams.sunRotation;
 
 		codshared::string_table materialNameTable;
 		std::vector<typename COD::XModel*> xmodels;
@@ -101,7 +101,7 @@ namespace codmap
 			instance.rot = math::Matrix3x3::toEuler(math::Matrix3x3(gfxWorld->models[i].rotation).transposed());
 			instance.scale = gfxWorld->models[i].scale;
 
-			typename COD::XModel* xmodel = gfxWorld->models[i].xmodel;
+			auto xmodel = gfxWorld->models[i].xmodel;
 			auto it = std::find(xmodels.begin(), xmodels.end(), xmodel);
 			if (it != xmodels.end())
 			{
@@ -124,7 +124,7 @@ namespace codmap
 		result.surfaces.reserve(surfaceCount);
 		for (auto i = decltype(surfaceCount){0}; i < surfaceCount; i++)
 		{
-			typename COD::GfxSurface* gfxSurface = &gfxWorld->surfaces[i];
+			auto gfxSurface = &gfxWorld->surfaces[i];
 
 			codshared::Surface surface;
 
@@ -133,9 +133,9 @@ namespace codmap
 
 			std::vector<uint32_t> vertexIndices;
 
-			auto triCount = gfxSurface->triCount;
-			surface.triangles.reserve(triCount);
-			for (auto j = decltype(triCount){0}; j < triCount; j++)
+			auto triangleCount = gfxSurface->triangleCount;
+			surface.triangles.reserve(triangleCount);
+			for (auto j = decltype(triangleCount){0}; j < triangleCount; j++)
 			{
 				codshared::Triangle triangle;
 
@@ -167,8 +167,15 @@ namespace codmap
 				vertex.pos = gfxWorldVertex->pos;
 				vertex.normal = COD::unpackPackedUnitVec(gfxWorldVertex->normal);
 
-				vertex.uvs[0][0] = gfxWorldVertex->uv[0];
-				vertex.uvs[0][1] = 1.0f - gfxWorldVertex->uv[1];
+				if constexpr (sizeof(COD::GfxWorldVertex::uv) == 4)
+				{
+					vertex.uvs[0] = shared::unpackPackedTexCoords(gfxWorldVertex->uv);
+				}
+				else
+				{
+					vertex.uvs[0][0] = gfxWorldVertex->uv[0];
+					vertex.uvs[0][1] = 1.0f - gfxWorldVertex->uv[1];
+				}
 
 				vertex.vcs[0].r = gfxWorldVertex->color[0];
 				vertex.vcs[0].g = gfxWorldVertex->color[1];

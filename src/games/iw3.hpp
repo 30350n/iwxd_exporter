@@ -27,7 +27,7 @@ struct IW3
 
 	enum EntityType:int32_t;
 	enum XAssetType:int32_t;
-	enum SemanticName :uint8_t;
+	enum SemanticName:uint8_t;
 
 	static uintptr_t Dvar_FindVar_Address1;
 	static uintptr_t Dvar_FindVar_Address2;
@@ -64,6 +64,7 @@ struct IW3
 	static float getCameraFov();
 	static Vector3 getCameraPosition();
 	static Vector3 getCameraRotation();
+	static std::string getDemoName();
 	static void pauseDemo();
 	static void resumeDemo();
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
@@ -297,13 +298,13 @@ struct IW3
 
 	enum MapType
 	{
-		MAPTYPE_NONE = 0x0,
-		MAPTYPE_INVALID1 = 0x1,
-		MAPTYPE_INVALID2 = 0x2,
-		MAPTYPE_2D = 0x3,
-		MAPTYPE_3D = 0x4,
-		MAPTYPE_CUBE = 0x5,
-		MAPTYPE_COUNT = 0x6,
+		MAPTYPE_NONE,
+		MAPTYPE_INVALID1,
+		MAPTYPE_INVALID2,
+		MAPTYPE_2D,
+		MAPTYPE_3D,
+		MAPTYPE_CUBE,
+		MAPTYPE_COUNT,
 	};
 
 	enum SemanticName:uint8_t
@@ -410,7 +411,7 @@ struct IW3
 		uint8_t unknown_0x0[0x4];                       // 0x0
 		uint32_t firstVertex;                           // 0x4
 		uint16_t vertexCount;                           // 0x8
-		uint16_t triCount;                              // 0xA
+		uint16_t triangleCount;                         // 0xA
 		uint32_t baseIndex;                             // 0xC
 		Material* material;                             // 0x10
 		uint8_t unknown_0x14[0x1C];                     // 0x14
@@ -429,9 +430,9 @@ struct IW3
 	struct XRigidVertList
 	{
 		uint16_t boneOffset;                            // 0x0
-		uint16_t vertCount;                             // 0x2
-		uint16_t triOffset;                             // 0x4
-		uint16_t triCount;                              // 0x6
+		uint16_t vertexCount;                           // 0x2
+		uint16_t triangleOffset;                        // 0x4
+		uint16_t triangleCount;                         // 0x6
 		void* collisionTree;                            // 0x8
 	};                                                  // 0xC
 
@@ -439,13 +440,13 @@ struct IW3
 	{
 		uint8_t tileMode;                               // 0x0
 		bool deformed;                                  // 0x1
-		uint16_t vertCount;                             // 0x2
-		uint16_t triCount;                              // 0x4
+		uint16_t vertexCount;                           // 0x2
+		uint16_t triangleCount;                         // 0x4
 		uint8_t unknown_0x6[0x6];                       // 0x6
-		uint16_t* indices;                           // 0xC
+		uint16_t* indices;                              // 0xC
 		uint16_t weightCounts[4];                       // 0x10
-		uint16_t* vertsBlend;                           // 0x18
-		GfxPackedVertex* verts;                         // 0x1C
+		uint16_t* vertexWeights;                        // 0x18
+		GfxPackedVertex* vertices;                      // 0x1C
 		uint32_t vertListCount;                         // 0x20
 		XRigidVertList* vertList;                       // 0x24
 		uint8_t unknown_0x28[0x10];                     // 0x28

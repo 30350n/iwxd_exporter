@@ -168,6 +168,11 @@ Vector3 IW3::getCameraRotation()
 	return util::cameraMatrixToEuler(refdef->viewmatrix);
 }
 
+std::string IW3::getDemoName()
+{
+	return demoName;
+}
+
 void IW3::pauseDemo()
 {
 	DWORD oldProtect, dummy;

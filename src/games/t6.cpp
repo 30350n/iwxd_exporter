@@ -4,16 +4,18 @@
 #include "t6.hpp"
 
 uintptr_t T6::Dvar_FindVar_Address;
+uintptr_t T6::CG_DObjGetWorldBoneMatrix_Address;
+uintptr_t T6::DB_FindXAssetHeader_Address;
+uintptr_t T6::CL_RunOncePerClientFrame_Address;
+uintptr_t T6::CG_CalcFov_Address;
+uintptr_t T6::SL_ConvertToString_Address;
+uintptr_t T6::Cbuf_AddText_Address;
 
 bool T6::init(HMODULE game_hModule)
 {
-	Dvar_FindVar_Address = memory::findPattern(game_hModule, { 0x56B5D0, "8B 44 24 04 85 C0 74 ?? 80 38 00 74 ?? E9", 0, false, true });
-
-	dvar_t* test = Dvar_FindVar("mapname");
-	printf("test %p\n", test);
-	getchar();
-	//std::string mapName = codshared::getMapName<T6>();
-	//printf("mapname: %s\n", mapName.c_str());
+	Dvar_FindVar_Address = memory::findPattern(game_hModule, { 0x563A70, "8B 44 24 04 85 C0 74 ?? 80 38 00 74 ?? E9", 0, false, true });
+	DB_FindXAssetHeader_Address = memory::findPattern(game_hModule, { 0x6F9030, "81 EC 84 00 00 00 53 55 56 8B B4 24 98 00 00 00", 0, false, true });
+	SL_ConvertToString_Address = memory::findPattern(game_hModule, { 0x422D10, "8B 44 24 04 85 C0 74 ?? 8B 0D ?? ?? ?? ?? 8D 04 40", 0, false, true });
 
 	return true;
 }
@@ -41,6 +43,11 @@ Vector3 T6::getCameraRotation()
 	//return util::cameraMatrixToEuler(refdef->viewmatrix);
 }
 
+std::string T6::getDemoName()
+{
+	return Dvar_FindVar("demoname")->current.string;
+}
+
 void T6::pauseDemo()
 {
 
@@ -56,6 +63,14 @@ Vector3 T6::unpackPackedUnitVec(const uint32_t packed)
 	return shared::unpackPackedUnitVec_B(packed);
 }
 
+std::string T6::SL_ConvertToString(uint16_t index)
+{
+	typedef char* (__cdecl* SL_ConvertToString_t)(int);
+	SL_ConvertToString_t SL_ConvertToString_Internal = (SL_ConvertToString_t)SL_ConvertToString_Address;
+
+	return SL_ConvertToString_Internal(index);
+}
+
 T6::dvar_t* T6::Dvar_FindVar(std::string name)
 {
 	typedef dvar_t* (__cdecl* Dvar_FindVar_t)(const char*);
@@ -63,3 +78,20 @@ T6::dvar_t* T6::Dvar_FindVar(std::string name)
 
 	return Dvar_FindVar_Internal(name.c_str());
 }
+
+void* T6::DB_FindXAssetHeader(XAssetType type, std::string name)
+{
+	typedef void* (__cdecl* DB_FindXAssetHeader_t)(XAssetType type, const char* name, char a3, int a4);
+	DB_FindXAssetHeader_t DB_FindXAssetHeader_Internal = (DB_FindXAssetHeader_t)DB_FindXAssetHeader_Address;
+
+	return DB_FindXAssetHeader_Internal(type, name.c_str(), 1, -1);
+}
+
+const std::map<T6::SemanticName, codshared::TextureType> T6::semanticToTextureType =
+{
+	{ SemanticName::TS_COLOR_MAP, codshared::TextureType::TT_COLOR },
+	{ SemanticName::TS_NORMAL_MAP, codshared::TextureType::TT_NORMAL },
+	{ SemanticName::TS_SPECULAR_MAP, codshared::TextureType::TT_SPECULAR },
+	{ SemanticName::TS_OCCLUSION_MAP, codshared::TextureType::TT_OCCLUSION },
+	{ SemanticName::TS_WATER_MAP, codshared::TextureType::TT_WATER },
+};

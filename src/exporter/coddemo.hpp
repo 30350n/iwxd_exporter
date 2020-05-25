@@ -109,7 +109,7 @@ namespace coddemo
 	template<typename COD>
 	std::string getDemoName()
 	{
-		return util::sanitized(COD::demoName);
+		return util::sanitized(COD::getDemoName());
 	}
 
 	template<typename COD>

@@ -1,7 +1,7 @@
 #include <stdafx.hpp>
 #include <ui/gui.hpp>
 
-#define NOGUI
+//#define NOGUI
 
 codinterface::gamedef iw3 =
 {
@@ -22,15 +22,15 @@ codinterface::gamedef t6 =
 {
 	T6::init,
 	T6::cleanup,
-	coddemo::isDemoLoaded<IW3>,
+	coddemo::isDemoLoaded<T6>,
 	coddemo::record_start<IW3>,
 	coddemo::record_stop<IW3>,
 	T6::pauseDemo,
 	T6::resumeDemo,
 	coddemo::rewindDemo<IW3>,
 	coddemo::setTimescale<IW3>,
-	codmap::isMapLoaded<IW3>,
-	codmap::exportMap<IW3>,
+	codmap::isMapLoaded<T6>,
+	codmap::exportMap<T6>,
 };
 
 std::map<std::string, codinterface::gamedef> games

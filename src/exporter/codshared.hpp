@@ -229,16 +229,14 @@ namespace codshared
 			typename COD::GfxImage* gfxImage;
 			if (result.textures[i].type == codshared::TextureType::TT_WATER)
 			{
-				gfxImage = material->textures[i].info.water->map->image;
 				result.textures[i].name = "water";
 			}
 			else
 			{
 				gfxImage = material->textures[i].info.image;
 				result.textures[i].name = gfxImage->name;
+				result.textures[i].isCubemap = gfxImage->mapType == COD::MapType::MAPTYPE_CUBE;
 			}
-
-			result.textures[i].isCubemap = gfxImage->mapType == COD::MapType::MAPTYPE_CUBE;
 		}
 
 		return result;
@@ -279,20 +277,20 @@ namespace codshared
 			surface.materialCount = 1;
 			surface.materialIndices[0] = materialNameTable.insert(xmodel->materials[i]->name);
 
-			auto vertexCount = xmodel->surfaces[i].vertCount;
+			auto vertexCount = xmodel->surfaces[i].vertexCount;
 			surface.vertices.reserve(vertexCount);
 			for (auto j = decltype(vertexCount){0}; j < vertexCount; j++)
 			{
 				Vertex vertex;
 
-				vertex.pos = xmodel->surfaces[i].verts[j].pos;
-				vertex.normal = COD::unpackPackedUnitVec(xmodel->surfaces[i].verts[j].normal);
-				vertex.uvs[0] = shared::unpackPackedTexCoords(xmodel->surfaces[i].verts[j].uv);
+				vertex.pos = xmodel->surfaces[i].vertices[j].pos;
+				vertex.normal = COD::unpackPackedUnitVec(xmodel->surfaces[i].vertices[j].normal);
+				vertex.uvs[0] = shared::unpackPackedTexCoords(xmodel->surfaces[i].vertices[j].uv);
 
-				vertex.vcs[0].r = xmodel->surfaces[i].verts[j].color[0];
-				vertex.vcs[0].g = xmodel->surfaces[i].verts[j].color[1];
-				vertex.vcs[0].b = xmodel->surfaces[i].verts[j].color[2];
-				vertex.vcs[0].a = xmodel->surfaces[i].verts[j].color[3];
+				vertex.vcs[0].r = xmodel->surfaces[i].vertices[j].color[0];
+				vertex.vcs[0].g = xmodel->surfaces[i].vertices[j].color[1];
+				vertex.vcs[0].b = xmodel->surfaces[i].vertices[j].color[2];
+				vertex.vcs[0].a = xmodel->surfaces[i].vertices[j].color[3];
 
 				surface.vertices.push_back(vertex);
 			}
@@ -301,8 +299,8 @@ namespace codshared
 			auto vertListCount = xmodel->surfaces[i].vertListCount;
 			for (auto j = decltype(vertListCount){0}; j < vertListCount; j++)
 			{
-				auto vertCount = xmodel->surfaces[i].vertList[j].vertCount;
-				for (auto k = decltype(vertCount){0}; k < vertCount; k++)
+				auto vertexCount = xmodel->surfaces[i].vertList[j].vertexCount;
+				for (auto k = decltype(vertexCount){0}; k < vertexCount; k++)
 				{
 					BoneWeight weight;
 
@@ -324,15 +322,15 @@ namespace codshared
 				{
 					surface.vertices[vertexIndex].boneWeights.resize(boneCount);
 
-					surface.vertices[vertexIndex].boneWeights[0].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
+					surface.vertices[vertexIndex].boneWeights[0].boneIndex = xmodel->surfaces[i].vertexWeights[weigthDataIndex] / 64;
 					surface.vertices[vertexIndex].boneWeights[0].weight = 1.0f;
 
 					weigthDataIndex++;
 
 					for (auto k = decltype(blendBonesMax){1}; k < boneCount; k++)
 					{
-						surface.vertices[vertexIndex].boneWeights[k].boneIndex = xmodel->surfaces[i].vertsBlend[weigthDataIndex] / 64;
-						float weight = (float)xmodel->surfaces[i].vertsBlend[weigthDataIndex + 1] / (float)UINT16_MAX;
+						surface.vertices[vertexIndex].boneWeights[k].boneIndex = xmodel->surfaces[i].vertexWeights[weigthDataIndex] / 64;
+						float weight = (float)xmodel->surfaces[i].vertexWeights[weigthDataIndex + 1] / (float)UINT16_MAX;
 
 						weigthDataIndex += 2;
 
@@ -344,9 +342,9 @@ namespace codshared
 				}
 			}
 
-			auto triCount = xmodel->surfaces[i].triCount;
-			surface.triangles.reserve(triCount);
-			for (auto j = decltype(triCount){0}; j < triCount; j++)
+			auto triangleCount = xmodel->surfaces[i].triangleCount;
+			surface.triangles.reserve(triangleCount);
+			for (auto j = decltype(triangleCount){0}; j < triangleCount; j++)
 			{
 				Triangle triangle;
 
