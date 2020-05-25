@@ -25,6 +25,7 @@
     <ClCompile Include="src\exporter\codshared.cpp" />
     <ClCompile Include="src\games\shared.cpp" />
     <ClCompile Include="src\exporter\image.cpp" />
+    <ClCompile Include="src\games\t6.cpp" />
     <ClCompile Include="src\ui\gui.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\util\math.cpp" />
@@ -42,6 +43,7 @@
     <ClCompile Include="src\exporter\codmap.cpp" />
     <ClInclude Include="src\exporter\codshared.hpp" />
     <ClInclude Include="src\games\shared.hpp" />
+    <ClInclude Include="src\games\t6.hpp" />
     <ClInclude Include="src\resources\img\about_beta_png.hpp" />
     <ClInclude Include="src\ui\window.hpp" />
     <ClInclude Include="src\ui\gui.hpp" />

@@ -4,6 +4,7 @@
 #include "codmap.hpp"
 
 #include <games/iw3.hpp>
+#include <games/t6.hpp>
 
 #include "codinterface.hpp"
 

@@ -100,27 +100,27 @@ struct IW3
 	struct centity
 	{
 		uint8_t unknown_0x0[0x2];                       // 0x0
-		bool currentValid;                              // 0x2
+		bool currentValid;                              // 0x2 (req)
 		uint8_t unknown_0x3[0xD];                       // 0x3
 		void* killcamRagdollHandle;                     // 0x10
 		void* ragdollHandle;                            // 0x14
 		uint8_t	unknown_0x18[0x4];                      // 0x18
-		float lerpOrigin[3];                            // 0x1C
-		float lerpAngles[3];                            // 0x28
+		float lerpOrigin[3];                            // 0x1C (req)
+		float lerpAngles[3];                            // 0x28 (req)
 		uint8_t	unknown_0x34[0xC];                      // 0x34
 		CEntPlayerInfo* playerInfo;                     // 0x40
 		uint8_t	unknown_0x44[0x30];                     // 0x44
 		float newOrigin[3];                             // 0x74
 		uint8_t	unknown_0x80[0x4C];                     // 0x80
-		uint32_t clientNum;                             // 0xCC (handle)
-		EntityType type;                                // 0xD0
+		uint32_t clientNum;                             // 0xCC
+		EntityType type;                                // 0xD0 (req)
 		DWORD eFlags;                                   // 0xD4
 		uint8_t	unknown_0xD8[0xC];                      // 0xD8
 		float oldOrigin[3];                             // 0xE4
 		uint8_t	unknown_0xF0[0x68];                     // 0xF0
-		uint32_t parentEntity;                          // 0x158
+		uint32_t parentEntity;                          // 0x158 (req)
 		uint8_t	unknown_0x15C[0x34];                    // 0x15C
-		uint32_t weapon;                                // 0x190
+		uint32_t weapon;                                // 0x190 (req)
 		uint32_t weaponModel;                           // 0x194
 		uint8_t	unknown_0x198[0x28];                    // 0x198
 		bool isAlive;                                   // 0x1C0
@@ -282,7 +282,7 @@ struct IW3
 
 	struct dvar_t
 	{
-		char* name;                                     // 0x0
+		const char* name;                               // 0x0
 		const char* description;                        // 0x4
 		uint16_t flags;                                 // 0x8
 		uint8_t type;                                   // 0xA

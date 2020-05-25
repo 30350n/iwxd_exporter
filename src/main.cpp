@@ -1,6 +1,8 @@
 #include <stdafx.hpp>
 #include <ui/gui.hpp>
 
+#define NOGUI
+
 codinterface::gamedef iw3 =
 {
 	IW3::init,
@@ -16,9 +18,26 @@ codinterface::gamedef iw3 =
 	codmap::exportMap<IW3>,
 };
 
+codinterface::gamedef t6 =
+{
+	T6::init,
+	T6::cleanup,
+	coddemo::isDemoLoaded<IW3>,
+	coddemo::record_start<IW3>,
+	coddemo::record_stop<IW3>,
+	T6::pauseDemo,
+	T6::resumeDemo,
+	coddemo::rewindDemo<IW3>,
+	coddemo::setTimescale<IW3>,
+	codmap::isMapLoaded<IW3>,
+	codmap::exportMap<IW3>,
+};
+
 std::map<std::string, codinterface::gamedef> games
 {
 	{ "iw3mp.exe",  iw3 },
+	{ "t6mp.exe", t6 },
+	{ "t6mpv43.exe", t6 },
 };
 
 HMODULE dll_hModule;
@@ -66,10 +85,12 @@ void mainloop()
 		quit();
 	}
 
+#ifndef NOGUI
 	auto exporter = codinterface::exporter(game);
 	exporter.start();
 	gui::main(exporter);
 	exporter.stop();
+#endif
 
 	game.cleanup();
 	quit();
