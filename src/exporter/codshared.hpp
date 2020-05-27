@@ -407,6 +407,8 @@ namespace codshared
 	template<typename COD>
 	void exportImages(std::unordered_set<ExportImage> images, std::filesystem::path textureDirectory, progress& progress, bool overwrite=false)
 	{
+		COD::loadImageAssets();
+
 		std::filesystem::create_directories(textureDirectory);
 		if (!std::filesystem::exists(textureDirectory))
 		{
@@ -424,7 +426,7 @@ namespace codshared
 			std::filesystem::path path = textureDirectory / (eimage.name + ".tga");
 			if (!std::filesystem::is_regular_file(path) || overwrite)
 			{
-				std::filesystem::path tempPath = COD::assetHandler.getTempAsset("images/" + eimage.name + ".iwi");
+				std::filesystem::path tempPath = COD::assetHandler.getTempAsset(eimage.name);
 				if (tempPath == "")
 				{
 #ifdef _DEBUG
@@ -446,13 +448,24 @@ namespace codshared
 				{
 					switch (eimage.options)
 					{
-					case ExportOptions::EO_NORMAL:
-						image::patchNormalmap(img);
-						break;
+						case ExportOptions::EO_NORMAL:
+							switch (COD::GAME_ID)
+							{
+								case codshared::GameID::IW3:
+								case codshared::GameID::IW4:
+								case codshared::GameID::IW5:
+									image::patchNormalmap_A(img);
+									break;
 
-					case ExportOptions::EO_CUBEMAP:
-						image::patchCubemap(img);
-						break;
+								case codshared::GameID::T6:
+									image::patchNormalmap_B(img);
+									break;
+							}
+							break;
+
+						case ExportOptions::EO_CUBEMAP:
+							image::patchCubemap(img);
+							break;
 					}
 
 					DirectX::SaveToTGAFile(*img->GetImage(0, 0, 0), path.c_str());

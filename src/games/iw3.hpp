@@ -73,6 +73,7 @@ struct IW3
 	static GfxWorldVertex* getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index);
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
 	static shared::iwd_handler assetHandler;
+	static void loadImageAssets() {}
 
 	static DObj* Com_GetClientDObj(uint32_t entityID);
 	static std::string SL_ConvertToString(uint16_t);

@@ -1,6 +1,7 @@
 #include "../stdafx.hpp"
 #include "shared.hpp"
 #include <zip.h>
+#include <minilzo.hpp>
 
 namespace shared
 {
@@ -15,8 +16,6 @@ namespace shared
 
 		return result;
 	}
-
-	// https://github.com/dtzxporter/WraithXArchon/blob/master/src/WraithXCOD/CoDXModelTranslator.cpp
 
 	Vector3 unpackPackedUnitVec_A(const uint32_t packed)
 	{
@@ -122,11 +121,6 @@ namespace shared
 		}
 	}
 
-	bool iwd_handler::exists(const std::string & assetPath)
-	{
-		return assetMap.find(assetPath) != assetMap.end();
-	}
-
 	std::filesystem::path iwd_handler::getTempAsset(const std::string & assetPath)
 	{
 		std::filesystem::path result = "";
@@ -147,5 +141,177 @@ namespace shared
 		}
 
 		return result;
+	}
+
+	std::filesystem::path iwd_handler::getTempImage(const std::string& name)
+	{
+		return getTempAsset("images/" + name + ".iwi");
+	}
+
+	std::vector<std::filesystem::path> ipak_handler::ipaks;
+	std::map<uint32_t, ipak_handler::ipak_asset> ipak_handler::assetMap;
+	std::map<std::string, uint32_t> ipak_handler::assetNameToHash;
+
+	bool ipak_handler::init()
+	{
+		std::filesystem::path zone_directory = "zone";
+		if (!std::filesystem::is_directory(zone_directory))
+		{
+#ifdef _DEBUG
+			printf("%s is not a directory\n", zone_directory.string().c_str());
+#endif
+			return false;
+		}
+
+		for (auto& entry : std::filesystem::directory_iterator(zone_directory))
+		{
+			if (entry.is_directory())
+			{
+				loadIPAKs(entry);
+			}
+		}
+
+		return true;
+	}
+
+	void ipak_handler::loadIPAKs(std::filesystem::path directory)
+	{
+		if (!std::filesystem::is_directory(directory))
+		{
+			return;
+		}
+
+		for (auto& entry : std::filesystem::directory_iterator(directory))
+		{
+			if (entry.is_regular_file() && entry.path().extension() == ".ipak")
+			{
+				std::filesystem::path ipak_path = entry.path();
+				auto file = std::ifstream(ipak_path, std::ifstream::binary);
+
+				auto header = IPAKHeader(file);
+				if (header.identifier == 0x4950414B)
+				{
+					ipaks.push_back(ipak_path);
+
+					IPAKSegment infoSegment, dataSegment;
+					bool foundInfo, foundData = false;
+					for (uint32_t i = 0; i < header.segmentCount; i++)
+					{
+						auto segment = IPAKSegment(file);
+
+						switch(segment.type)
+						{
+							case IPAKSegmentType::INFO:
+								infoSegment = segment;
+								foundInfo = true;
+								break;
+
+							case IPAKSegmentType::DATA:
+								dataSegment = segment;
+								foundData = true;
+								break;
+						}
+					}
+
+					if (foundInfo && foundData)
+					{
+						file.seekg(infoSegment.offset);
+
+						for (uint32_t i = 0; i < infoSegment.entryCount; i++)
+						{
+							auto entry = IPAKEntry(file);
+
+							ipak_asset asset;
+							asset.ipak = ipaks.size() - 1;
+							asset.offset = dataSegment.offset + entry.offset;
+							asset.size = entry.size;
+							assetMap[(uint32_t)(entry.key >> 32)] = asset;
+						}
+					}
+				}
+
+				file.close();
+			}
+		}
+	}
+
+	std::filesystem::path ipak_handler::getTempAsset(const std::string& assetName)
+	{
+		std::filesystem::path filePath = "";
+
+		auto hashIt = assetNameToHash.find(assetName);
+		if (hashIt == assetNameToHash.end())
+		{
+			return filePath;
+		}
+		
+		auto assetIt = assetMap.find(hashIt->second);
+		if (assetIt == assetMap.end())
+		{
+			return filePath;
+		}
+
+		auto asset = assetIt->second;
+		auto ipakFile = std::ifstream(ipaks[asset.ipak], std::ifstream::binary);
+		ipakFile.seekg(asset.offset);
+		
+		std::string filename = "iwxd_tmp.ipak_asset";
+		filePath = std::filesystem::temp_directory_path() / filename;
+		std::filesystem::create_directories(filePath.parent_path());
+		auto assetFile = std::ofstream(filePath, std::ofstream::binary);
+
+		uint32_t bufferSize = 0x1000000;
+		auto blockBuffer = new uint8_t[bufferSize];
+
+		lzo_uint uncompressedSize = bufferSize;
+		auto uncompressedBlockBuffer = new uint8_t[bufferSize];
+
+		while ((uint32_t)ipakFile.tellg() - asset.offset < asset.size)
+		{
+			auto header = IPAKDataHeader(ipakFile);
+			for (uint32_t i = 0; i < header.count; i++)
+			{
+				auto info = header.blockInfo[i];
+				switch (info.isCompressed)
+				{
+					case 0:
+						ipakFile.read((char*)blockBuffer, info.size);
+						assetFile.write((char*)blockBuffer, info.size);
+						break;
+
+					case 1:
+						ipakFile.read((char*)blockBuffer, info.size);
+						uncompressedSize = bufferSize;
+						lzo1x_decompress_safe(blockBuffer, info.size, uncompressedBlockBuffer, &uncompressedSize, nullptr);
+						assetFile.write((char*)uncompressedBlockBuffer, uncompressedSize);
+						break;
+
+					default:
+						ipakFile.ignore(info.size);
+						break;
+				}
+			}
+
+			uint32_t nextSegment = ((uint32_t)ipakFile.tellg() + 0x7F) & 0xFFFFFF80;
+			ipakFile.seekg(nextSegment);
+		}
+
+		delete[] blockBuffer;
+		delete[] uncompressedBlockBuffer;
+		
+		ipakFile.close();
+		assetFile.close();
+
+		return filePath;
+	}
+
+	std::filesystem::path ipak_handler::getTempImage(const std::string& name)
+	{
+		return getTempAsset(name);
+	}
+
+	void ipak_handler::addAssetName(std::string name, uint32_t hash)
+	{
+		assetNameToHash[name] = hash;
 	}
 }

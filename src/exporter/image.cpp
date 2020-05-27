@@ -13,10 +13,10 @@ namespace image
 		{ 0x0B, DXGI_FORMAT_BC1_UNORM },
 		{ 0x0C, DXGI_FORMAT_BC2_UNORM },
 		{ 0x0D, DXGI_FORMAT_BC3_UNORM },
-		//{ 0x0E, DXGI_FORMAT_BC5_UNORM },
+		{ 0x0E, DXGI_FORMAT_BC5_UNORM },
 	};
 
-	void patchNormalmap(std::unique_ptr<DirectX::ScratchImage>& img)
+	void patchNormalmap_A(std::unique_ptr<DirectX::ScratchImage>& img)
 	{
 		auto newImg = std::make_unique<DirectX::ScratchImage>();
 
@@ -27,6 +27,28 @@ namespace image
 				{
 					DirectX::XMVECTOR pixel = inPixels[x];
 					outPixels[x] = DirectX::XMVectorSet(DirectX::XMVectorGetW(pixel), DirectX::XMVectorGetY(pixel), 1.0f, 1.0f);
+				}
+			}, *newImg);
+
+		img = std::move(newImg);
+	}
+
+	void patchNormalmap_B(std::unique_ptr<DirectX::ScratchImage>& img)
+	{
+		auto newImg = std::make_unique<DirectX::ScratchImage>();
+
+		DirectX::TransformImage(*img->GetImage(0, 0, 0),
+			[](DirectX::XMVECTOR* outPixels, const DirectX::XMVECTOR* inPixels, size_t width, size_t y)
+			{
+				for (size_t x = 0; x < width; x++)
+				{
+					DirectX::XMVECTOR pixel = inPixels[x];
+					float r = 2.0f * DirectX::XMVectorGetX(pixel) - 1.0f;
+					float g = 2.0f * DirectX::XMVectorGetY(pixel) - 1.0f;
+					float bSq = 1.0f - (std::powf(r, 2) + std::powf(g, 2));
+					float b = (bSq > 0) ? std::min((sqrtf(bSq) + 1.0f) * 0.5f, 1.0f) : 0.5f;
+					pixel = DirectX::XMVectorSetZ(pixel, b);
+					outPixels[x] = pixel;
 				}
 			}, *newImg);
 
@@ -128,13 +150,36 @@ namespace image
 			return nullptr;
 		}
 
-		uint32_t mip1 = util::read<uint32_t>(iwiFile);
-		uint32_t mip2 = util::read<uint32_t>(iwiFile);
-		uint32_t mip3 = util::read<uint32_t>(iwiFile);
-		uint32_t mip4 = util::read<uint32_t>(iwiFile);
+		uint32_t mips[8];
+		uint32_t dataStart;
+		uint32_t dataSize;
 
-		uint32_t dataStart = (mip1 == mip2 || mip1 == mip4) ? (uint32_t)iwiFile.tellg() : mip2;
-		uint32_t dataSize = iwiFileSize - dataStart;
+		iwiFile.seekg(0x10);
+		switch (version)
+		{
+			case 0x6:
+				iwiFile.seekg(0xC);
+			case 0x8:
+				iwiFile.read((char*)mips, sizeof(uint32_t) * 4);
+				dataStart = (mips[0] == mips[1] || mips[0] == mips[3]) ? (uint32_t)iwiFile.tellg() : mips[1];
+				dataSize = iwiFileSize - dataStart;
+				break;
+
+			case 0x1B:
+				iwiFile.seekg(0x20);
+			case 0x0D:
+				iwiFile.read((char*)mips, sizeof(uint32_t) * 8);
+				dataStart = (mips[0] == mips[1] || mips[0] == mips[7]) ? (uint32_t)iwiFile.tellg() : mips[1];
+				dataSize = iwiFileSize - dataStart;
+				break;
+
+			default:
+#ifdef _DEBUG
+				printf("Unknown iwi version: 0x%02X\n", version);
+#endif
+				iwiFile.close();
+				return nullptr;
+		}
 
 		uint8_t* data = new uint8_t[dataSize];
 		iwiFile.seekg(dataStart);

@@ -24,6 +24,7 @@ struct T6
 	struct cg_t;
 	struct dvar_t;
 	struct XModel;
+	struct GfxImage;
 	struct GfxWorldVertex;
 	struct GfxSurface;
 	struct GfxWorld;
@@ -39,6 +40,9 @@ struct T6
 	static uintptr_t CG_CalcFov_Address;
 	static uintptr_t SL_ConvertToString_Address;
 	static uintptr_t Cbuf_AddText_Address;
+
+	static void** DB_XAssetPool;
+	static GfxImage* g_GfxImagePool;
 
 	static void* CL_RunOncePerClientFrame_detour;
 	static void hkCL_RunOncePerClientFrame();
@@ -57,7 +61,8 @@ struct T6
 	static void resumeDemo();
 	static GfxWorldVertex* getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index);
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
-	static shared::iwd_handler assetHandler;
+	static shared::ipak_handler assetHandler;
+	static void loadImageAssets();
 
 	static DObj* Com_GetClientDObj(uint32_t entityID);
 	static std::string SL_ConvertToString(uint16_t);
@@ -408,10 +413,10 @@ struct T6
 		uint8_t unknown_0x5[0xD];                       // 0x5
 		uint16_t channelCount;                          // 0x12
 		uint16_t dimensions[3];                         // 0x14
-		uint8_t unknown_0x1A[0x2A];                     // 0x1A
-		uint32_t hash;                                  // 0x44
+		uint8_t unknown_0x1A[0x2E];                     // 0x1A
 		const char* name;                               // 0x48
-	};                                                  // 0x4C
+		uint32_t hash;                                  // 0x4C
+	};                                                  // 0x50
 
 	typedef uint32_t PackedUnitVec;
 	typedef uint32_t PackedTexCoords;
