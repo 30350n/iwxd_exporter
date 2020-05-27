@@ -24,10 +24,13 @@ struct IW3
 	struct cg_t;
 	struct dvar_t;
 	struct XModel;
+	struct GfxWorldVertex;
+	struct GfxSurface;
+	struct GfxWorld;
 
-	enum EntityType:int32_t;
-	enum XAssetType:int32_t;
-	enum SemanticName:uint8_t;
+	enum EntityType :int32_t;
+	enum XAssetType :int32_t;
+	enum SemanticName :uint8_t;
 
 	static uintptr_t Dvar_FindVar_Address1;
 	static uintptr_t Dvar_FindVar_Address2;
@@ -50,7 +53,7 @@ struct IW3
 	static clientinfo_t* clientInfo;
 	static cg_t* cg;
 	static char* demoName;
-	
+
 	static void* CL_RunOncePerClientFrame_detour;
 	static void hkCL_RunOncePerClientFrame();
 	static void* CG_CalcFov_detour;
@@ -67,6 +70,7 @@ struct IW3
 	static std::string getDemoName();
 	static void pauseDemo();
 	static void resumeDemo();
+	static GfxWorldVertex* getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index);
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
 	static shared::iwd_handler assetHandler;
 

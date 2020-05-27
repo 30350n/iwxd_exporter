@@ -24,6 +24,9 @@ struct T6
 	struct cg_t;
 	struct dvar_t;
 	struct XModel;
+	struct GfxWorldVertex;
+	struct GfxSurface;
+	struct GfxWorld;
 
 	enum EntityType:int32_t;
 	enum XAssetType:int32_t;
@@ -52,6 +55,7 @@ struct T6
 	static std::string getDemoName();
 	static void pauseDemo();
 	static void resumeDemo();
+	static GfxWorldVertex* getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index);
 	static Vector3 unpackPackedUnitVec(const uint32_t packed);
 	static shared::iwd_handler assetHandler;
 
@@ -452,12 +456,12 @@ struct T6
 
 	struct GfxSurface
 	{
-		uint8_t unknown_0x0[0x20];                      // 0x0
-		uint32_t firstVertex;                           // 0x20
-		uint8_t unknown_0x28[0x4];                      // 0x24
+		uint8_t unknown_0x0[0xC];                       // 0x0
+		uint32_t vertexOffset;                          // 0xC
+		uint8_t unknown_0x10[0x18];                     // 0x10
 		uint16_t vertexCount;                           // 0x28
 		uint16_t triangleCount;                         // 0x2A
-		uint32_t baseIndex;                             // 0x3C
+		uint32_t baseIndex;                             // 0x2C
 		Material* material;                             // 0x30
 		uint8_t unknown_0x14[0x1C];                     // 0x34
 	};                                                  // 0x50

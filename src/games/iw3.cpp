@@ -91,16 +91,13 @@ bool IW3::init(HMODULE game_hModule)
 	VirtualProtect((void*)CG_DrawConnectionInterrupted_Address, 3, oldProtect, &dummy);
 
 	// detour functions
-
 	CL_RunOncePerClientFrame_detour = memory::detourFunction((void*)CL_RunOncePerClientFrame_Address, 6, hkCL_RunOncePerClientFrame);
 	CG_CalcFov_detour = memory::detourFunction((void*)CG_CalcFov_Address, 6, hkCG_CalcFov);
 
 	// initialize asset handler
-
 	assetHandler.init();
 
 	// quality of life
-
 	Dvar_FindVar("sv_cheats")->current.enabled = true;
 	Dvar_FindVar("cg_fov")->domain.value.min = 5;
 	Dvar_FindVar("cg_fov")->domain.value.max = 160;
@@ -187,6 +184,11 @@ void IW3::resumeDemo()
 	VirtualProtect((void*)DemoPause_Address, 6, PAGE_EXECUTE_READWRITE, &oldProtect);
 	memcpy_s((void*)DemoPause_Address, 6, originalDemoPauseBytes, sizeof(originalDemoPauseBytes));
 	VirtualProtect((void*)DemoPause_Address, 6, oldProtect, &dummy);
+}
+
+IW3::GfxWorldVertex* IW3::getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index)
+{
+	return &world->vertices[surface->firstVertex + index];
 }
 
 Vector3 IW3::unpackPackedUnitVec(const uint32_t packed)

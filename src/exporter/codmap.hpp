@@ -160,7 +160,7 @@ namespace codmap
 			surface.vertices.reserve(vertexIndices.size());
 			for (auto& index : vertexIndices)
 			{
-				typename COD::GfxWorldVertex* gfxWorldVertex = &gfxWorld->vertices[gfxSurface->firstVertex + index];
+				auto gfxWorldVertex = COD::getVertex(gfxWorld, gfxSurface, index);
 
 				codshared::Vertex vertex;
 
@@ -289,7 +289,7 @@ namespace codmap
 				images.insert({ material.textures[i].name, options });
 			}
 		}
-
+		
 		codshared::exportImages<COD>(images, COD::DIRECTORY / TEXTURE_DIRECTORY, progress.exportImages);
 
 		COD::resumeDemo();

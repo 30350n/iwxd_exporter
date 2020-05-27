@@ -58,6 +58,11 @@ void T6::resumeDemo()
 
 }
 
+T6::GfxWorldVertex* T6::getVertex(GfxWorld* world, GfxSurface* surface, uint16_t index)
+{
+	return (GfxWorldVertex*)((uint8_t*)world->vertices + surface->vertexOffset + sizeof(GfxWorldVertex) * index);
+}
+
 Vector3 T6::unpackPackedUnitVec(const uint32_t packed)
 {
 	return shared::unpackPackedUnitVec_B(packed);
@@ -65,7 +70,7 @@ Vector3 T6::unpackPackedUnitVec(const uint32_t packed)
 
 std::string T6::SL_ConvertToString(uint16_t index)
 {
-	typedef char* (__cdecl* SL_ConvertToString_t)(int);
+	typedef char* (__cdecl* SL_ConvertToString_t)(int index);
 	SL_ConvertToString_t SL_ConvertToString_Internal = (SL_ConvertToString_t)SL_ConvertToString_Address;
 
 	return SL_ConvertToString_Internal(index);
@@ -73,7 +78,7 @@ std::string T6::SL_ConvertToString(uint16_t index)
 
 T6::dvar_t* T6::Dvar_FindVar(std::string name)
 {
-	typedef dvar_t* (__cdecl* Dvar_FindVar_t)(const char*);
+	typedef dvar_t* (__cdecl* Dvar_FindVar_t)(const char* name);
 	Dvar_FindVar_t Dvar_FindVar_Internal = (Dvar_FindVar_t)Dvar_FindVar_Address;
 
 	return Dvar_FindVar_Internal(name.c_str());

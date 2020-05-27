@@ -24,7 +24,7 @@ namespace codinterface
 		bool demoAutoExportMap = true;
 		bool demoMergeXModels = true;
 		int demoTimeStep = 20;
-		bool mapCombineSurfaces = true;
+		bool mapCombineSurfaces = false;
 		bool mapMergeSurfaces = true;
 		bool mapMergeXModels = true;
 	};
