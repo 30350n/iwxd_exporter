@@ -20,6 +20,7 @@ bool T6::init(HMODULE game_hModule)
 	Dvar_FindVar_Address = memory::findPattern(game_hModule, { 0x563A70, "8B 44 24 04 85 C0 74 ?? 80 38 00 74 ?? E9", 0, false, true });
 	DB_FindXAssetHeader_Address = memory::findPattern(game_hModule, { 0x6F9030, "81 EC 84 00 00 00 53 55 56 8B B4 24 98 00 00 00", 0, false, true });
 	SL_ConvertToString_Address = memory::findPattern(game_hModule, { 0x422D10, "8B 44 24 04 85 C0 74 ?? 8B 0D ?? ?? ?? ?? 8D 04 40", 0, false, true });
+	Cbuf_AddText_Address = memory::findPattern(game_hModule, { 0x5C6F10, "6A 33 E8 ?? ?? ?? ?? 8B 4C 24 0C", 0, false, true });
 	Com_GetClientDObj_Address = memory::findPattern(game_hModule, { 0x4DA190, "8B 4C 24 08 8B 44 24 04 69 C9 01 07 00 00", 0, false, true });
 	
 	DB_XAssetPool = (void**)memory::findPattern(game_hModule, { 0x7FD368, "51 8B 44 24 08 8B 0C 85", 8, true, true });
@@ -123,6 +124,14 @@ void* T6::DB_FindXAssetHeader(XAssetType type, std::string name)
 	DB_FindXAssetHeader_t DB_FindXAssetHeader_Internal = (DB_FindXAssetHeader_t)DB_FindXAssetHeader_Address;
 
 	return DB_FindXAssetHeader_Internal(type, name.c_str(), 1, -1);
+}
+
+void T6::Cbuf_AddText(std::string command)
+{
+	typedef void (__cdecl* Cbuf_AddText_t)(int clientNum, const char* text);
+	Cbuf_AddText_t Cbuf_AddText_Internal = (Cbuf_AddText_t)Cbuf_AddText_Address;
+
+	return Cbuf_AddText_Internal(0, command.c_str());
 }
 
 const std::map<T6::SemanticName, codshared::TextureType> T6::semanticToTextureType =
