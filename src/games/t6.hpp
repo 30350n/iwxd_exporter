@@ -40,6 +40,7 @@ struct T6
 	static uintptr_t CG_CalcFov_Address;
 	static uintptr_t SL_ConvertToString_Address;
 	static uintptr_t Cbuf_AddText_Address;
+	static uintptr_t Com_GetClientDObj_Address;
 
 	static void** DB_XAssetPool;
 	static GfxImage* g_GfxImagePool;

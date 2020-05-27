@@ -10,6 +10,7 @@ uintptr_t T6::CL_RunOncePerClientFrame_Address;
 uintptr_t T6::CG_CalcFov_Address;
 uintptr_t T6::SL_ConvertToString_Address;
 uintptr_t T6::Cbuf_AddText_Address;
+uintptr_t T6::Com_GetClientDObj_Address;
 
 void** T6::DB_XAssetPool;
 T6::GfxImage* T6::g_GfxImagePool;
@@ -19,7 +20,8 @@ bool T6::init(HMODULE game_hModule)
 	Dvar_FindVar_Address = memory::findPattern(game_hModule, { 0x563A70, "8B 44 24 04 85 C0 74 ?? 80 38 00 74 ?? E9", 0, false, true });
 	DB_FindXAssetHeader_Address = memory::findPattern(game_hModule, { 0x6F9030, "81 EC 84 00 00 00 53 55 56 8B B4 24 98 00 00 00", 0, false, true });
 	SL_ConvertToString_Address = memory::findPattern(game_hModule, { 0x422D10, "8B 44 24 04 85 C0 74 ?? 8B 0D ?? ?? ?? ?? 8D 04 40", 0, false, true });
-
+	Com_GetClientDObj_Address = memory::findPattern(game_hModule, { 0x4DA190, "8B 4C 24 08 8B 44 24 04 69 C9 01 07 00 00", 0, false, true });
+	
 	DB_XAssetPool = (void**)memory::findPattern(game_hModule, { 0x7FD368, "51 8B 44 24 08 8B 0C 85", 8, true, true });
 
 	g_GfxImagePool = (GfxImage*)((uintptr_t)(DB_XAssetPool[XAssetType::IMAGE]) + 4);
@@ -89,6 +91,14 @@ void T6::loadImageAssets()
 			assetHandler.addAssetName(image.name, image.hash);
 		}
 	}
+}
+
+T6::DObj* T6::Com_GetClientDObj(uint32_t entityID)
+{
+	typedef DObj* (__cdecl* Com_GetClientDObj_t)(int handle, int localClientNum);
+	Com_GetClientDObj_t Com_GetClientDObj_Internal = (Com_GetClientDObj_t)Com_GetClientDObj_Address;
+
+	return Com_GetClientDObj_Internal(entityID, 0);
 }
 
 std::string T6::SL_ConvertToString(uint16_t index)
