@@ -426,7 +426,7 @@ namespace codshared
 			std::filesystem::path path = textureDirectory / (eimage.name + ".tga");
 			if (!std::filesystem::is_regular_file(path) || overwrite)
 			{
-				std::filesystem::path tempPath = COD::assetHandler.getTempAsset(eimage.name);
+				std::filesystem::path tempPath = COD::assetHandler.getTempImage(eimage.name);
 				if (tempPath == "")
 				{
 #ifdef _DEBUG

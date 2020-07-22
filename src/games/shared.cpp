@@ -122,14 +122,14 @@ namespace shared
 		}
 	}
 
-	std::filesystem::path iwd_handler::getTempAsset(const std::string & assetPath)
+	std::filesystem::path iwd_handler::getTempAsset(const std::string& assetPath)
 	{
 		std::filesystem::path result = "";
 
 		auto it = assetMap.find(assetPath);
 		if (it != assetMap.end())
 		{
-			if (zip_t * iwd = zip_open(iwds[it->second].string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
+			if (zip_t* iwd = zip_open(iwds[it->second].string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, 'r'))
 			{
 				std::string filename = "iwxd_tmp" + std::filesystem::path(assetPath).extension().string();
 				result = std::filesystem::temp_directory_path() / filename;
