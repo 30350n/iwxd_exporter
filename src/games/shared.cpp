@@ -1,5 +1,6 @@
 #include "../stdafx.hpp"
 #include "shared.hpp"
+#define _SSIZE_T_DEFINED
 #include <zip.h>
 #include <minilzo.hpp>
 
